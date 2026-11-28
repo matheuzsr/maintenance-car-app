@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import vTooltip from 'primevue/tooltip';
 import {
   CalendarClock,
   CirclePlus,
   Gauge,
   History,
-  LayoutGrid,
-  MoreHorizontal,
+  Receipt,
   ChartNoAxesColumnIncreasing,
   Shapes,
   CarFront,
@@ -14,10 +14,11 @@ import {
   Settings,
 } from 'lucide-vue-next';
 
-withDefaults(defineProps<{ mobile?: boolean }>(), { mobile: false });
-defineEmits<{ create: [] }>();
+defineProps<{ collapsed?: boolean }>();
+defineEmits<{ create: []; navigate: [] }>();
 const { t } = useI18n();
 const selection = useVehicleSelectionStore();
+const route = useRoute();
 
 const links = computed(() => [
   { to: '/', label: t('navigation.dashboard'), icon: Gauge },
@@ -37,6 +38,13 @@ const links = computed(() => [
     icon: History,
   },
   {
+    to: selection.selectedId
+      ? `/vehicles/${selection.selectedId}/expenses`
+      : '/vehicles',
+    label: t('navigation.expenses'),
+    icon: Receipt,
+  },
+  {
     to: '/reports',
     label: t('navigation.reports'),
     icon: ChartNoAxesColumnIncreasing,
@@ -44,162 +52,121 @@ const links = computed(() => [
   { to: '/componentes', label: t('navigation.components'), icon: Shapes },
   { to: '/notifications', label: t('navigation.notifications'), icon: Bell },
   {
-    to: '/settings/notifications',
+    to: '/settings/profile',
     label: t('navigation.settings'),
     icon: Settings,
   },
   { to: '/logout', label: t('navigation.logout'), icon: LogOut },
 ]);
-const mobilePrimaryLinks = computed(() =>
-  links.value.filter((_, index) => index === 0 || index === 2),
-);
+function isActive(link: (typeof links.value)[number]): boolean {
+  if (link.to === '/vehicles') {
+    return (
+      link.icon === CarFront &&
+      /^\/vehicles(?:\/[^/]+(?:\/odometer)?)?\/?$/.test(route.path)
+    );
+  }
+  return route.path === link.to || route.path.startsWith(`${link.to}/`);
+}
 </script>
 
 <template>
   <nav
-    :class="mobile ? 'mobile-navigation' : 'desktop-navigation'"
-    :aria-label="
-      t(mobile ? 'navigation.mobileLabel' : 'navigation.desktopLabel')
-    "
+    class="desktop-navigation"
+    :class="{ 'navigation-collapsed': collapsed }"
+    :aria-label="t('navigation.desktopLabel')"
   >
-    <template v-if="mobile">
-      <NuxtLink
-        v-for="link in mobilePrimaryLinks"
-        :key="link.to"
-        :to="link.to"
-        class="navigation-link"
-      >
-        <component
-          :is="link.icon"
-          :size="21"
-          :stroke-width="1.75"
-          aria-hidden="true"
-        />
-        <span>{{ link.label }}</span>
-      </NuxtLink>
-      <button
-        class="mobile-create"
-        type="button"
-        :aria-label="t('navigation.add')"
-        @click="$emit('create')"
-      >
-        <CirclePlus :size="25" :stroke-width="1.75" aria-hidden="true" />
-        <span>{{ t('navigation.add') }}</span>
-      </button>
-      <NuxtLink :to="links[3]!.to" class="navigation-link">
-        <History :size="21" :stroke-width="1.75" aria-hidden="true" />
-        <span>{{ links[3]!.label }}</span>
-      </NuxtLink>
-      <NuxtLink to="/notifications" class="navigation-link">
-        <MoreHorizontal :size="21" :stroke-width="1.75" aria-hidden="true" />
-        <span>{{ t('navigation.more') }}</span>
-      </NuxtLink>
-    </template>
-    <template v-else>
-      <button class="desktop-create" type="button" @click="$emit('create')">
-        <LayoutGrid :size="20" :stroke-width="1.75" aria-hidden="true" />
-        <span>{{ t('navigation.quickAction') }}</span>
-      </button>
-      <NuxtLink
-        v-for="link in links"
-        :key="link.to"
-        :to="link.to"
-        class="navigation-link"
-      >
-        <component
-          :is="link.icon"
-          :size="20"
-          :stroke-width="1.75"
-          aria-hidden="true"
-        />
-        <span>{{ link.label }}</span>
-      </NuxtLink>
-    </template>
+    <button
+      v-tooltip.right="{
+        value: t('navigation.quickAction'),
+        disabled: !collapsed,
+        class: 'sidebar-tooltip',
+      }"
+      class="navigation-link navigation-create"
+      type="button"
+      @click="$emit('create')"
+    >
+      <CirclePlus :size="20" aria-hidden="true" />
+      <span :class="{ 'sr-only': collapsed }">{{
+        t('navigation.quickAction')
+      }}</span>
+    </button>
+    <NuxtLink
+      v-for="link in links"
+      :key="link.label"
+      v-tooltip.right="{
+        value: link.label,
+        disabled: !collapsed,
+        class: 'sidebar-tooltip',
+      }"
+      :to="link.to"
+      class="navigation-link"
+      :class="{ 'navigation-active': isActive(link) }"
+      :aria-current="
+        isActive(link) ? (route.path === link.to ? 'page' : 'location') : false
+      "
+      @click="$emit('navigate')"
+    >
+      <component
+        :is="link.icon"
+        :size="20"
+        :stroke-width="1.75"
+        aria-hidden="true"
+      />
+      <span :class="{ 'sr-only': collapsed }">{{ link.label }}</span>
+    </NuxtLink>
   </nav>
 </template>
 
 <style scoped>
 .desktop-navigation {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
-
-.navigation-link,
-.desktop-create {
+.navigation-link {
   min-height: 2.75rem;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem 0.75rem;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   color: var(--text-muted);
-  background: transparent;
-  border: 0;
-  border-left: 0.1875rem solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 640;
   text-align: left;
   text-decoration: none;
 }
-
-.navigation-link:hover,
-.desktop-create:hover {
+.navigation-link svg {
+  flex-shrink: 0;
+}
+.navigation-link:hover {
   color: var(--text);
   background: var(--surface-muted);
 }
-
-.navigation-link.router-link-active {
+.navigation-link.navigation-active {
+  color: var(--text-muted);
+  background: var(--primary-soft);
+}
+.navigation-create {
   color: var(--primary);
   background: var(--primary-soft);
-  border-left-color: var(--primary);
+  margin-bottom: var(--space-2);
 }
-
-.desktop-create {
-  width: 100%;
-  margin-bottom: 1rem;
-  color: var(--primary);
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-}
-
-.mobile-navigation {
-  min-height: var(--bottom-nav-height);
-  display: none;
-  grid-template-columns: repeat(5, 1fr);
-  padding: 0.375rem max(0.25rem, env(safe-area-inset-right))
-    max(0.375rem, env(safe-area-inset-bottom))
-    max(0.25rem, env(safe-area-inset-left));
-  background: var(--surface-raised);
-  border-top: 1px solid var(--border);
-}
-
-.mobile-navigation .navigation-link,
-.mobile-create {
-  min-width: 0;
-  min-height: 3.75rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.navigation-collapsed .navigation-link {
   justify-content: center;
-  gap: 0.2rem;
-  padding: 0.25rem;
-  color: var(--text-muted);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  font-size: 0.6875rem;
-  text-decoration: none;
+  padding-inline: 0;
 }
-
-.mobile-navigation .navigation-link.router-link-active,
-.mobile-create {
-  color: var(--primary);
+:global(.sidebar-tooltip) {
+  position: absolute;
+  pointer-events: none;
 }
-
-@media (max-width: 63.99rem) {
-  .mobile-navigation {
-    display: grid;
-  }
+:global(.sidebar-tooltip [data-pc-section='text']) {
+  margin-inline-start: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow);
 }
 </style>

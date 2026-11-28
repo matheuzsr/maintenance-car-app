@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import type { CreateVehicleInput, Vehicle } from '~/types/api';
-import { localDateTimeToIso, toLocalDateTimeInput } from '~/utils/date-time';
+import {
+  toZonedDateTimeInput,
+  zonedLocalDateTimeToIso,
+} from '~/utils/date-time';
 
-const props = defineProps<{
-  vehicle?: Vehicle;
-  submitting?: boolean;
-  submitLabel: string;
-  error?: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    vehicle?: Vehicle;
+    submitting?: boolean;
+    submitLabel: string;
+    timezone?: string;
+    error?: string;
+  }>(),
+  { timezone: 'America/Sao_Paulo', vehicle: undefined, error: undefined },
+);
 const emit = defineEmits<{ submit: [value: CreateVehicleInput] }>();
 const { t } = useI18n();
 const nickname = ref(props.vehicle?.nickname ?? '');
@@ -20,15 +27,21 @@ const odometer = ref(
 );
 const recordedAt = ref(
   props.vehicle
-    ? props.vehicle.currentOdometerRecordedAt.slice(0, 16)
-    : toLocalDateTimeInput(new Date()),
+    ? toZonedDateTimeInput(
+        new Date(props.vehicle.currentOdometerRecordedAt),
+        props.timezone,
+      )
+    : toZonedDateTimeInput(new Date(), props.timezone),
 );
 const validation = ref('');
 
 function submit(): void {
   const numericYear = Number(year.value);
   const numericOdometer = Number(odometer.value);
-  const recordedAtIso = localDateTimeToIso(recordedAt.value);
+  const recordedAtIso = zonedLocalDateTimeToIso(
+    recordedAt.value,
+    props.timezone,
+  );
   if (
     !nickname.value.trim() ||
     !brand.value.trim() ||
@@ -88,15 +101,17 @@ function submit(): void {
       />
     </div>
     <div v-if="!vehicle" class="form-grid">
-      <AppInput
+      <AppOdometerInput
         id="odometer"
         v-model="odometer"
         :label="t('vehicles.fields.odometer')"
       />
-      <div class="ui-native-field">
-        <label for="recorded-at">{{ t('vehicles.fields.recordedAt') }}</label
-        ><input id="recorded-at" v-model="recordedAt" type="datetime-local" />
-      </div>
+      <AppDatePicker
+        id="recorded-at"
+        v-model="recordedAt"
+        :label="t('vehicles.fields.recordedAt')"
+        show-time
+      />
     </div>
     <p v-if="validation || error" class="form-error" role="alert">
       {{ validation || error }}

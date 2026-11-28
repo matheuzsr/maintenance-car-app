@@ -11,6 +11,7 @@ import {
 } from '~/services/api/maintenance';
 import type { CreateExpenseInput } from '~/types/api';
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const route = useRoute();
 const { t } = useI18n();
 const client = useQueryClient();
@@ -45,7 +46,6 @@ useHead({ title: computed(() => t('expenses.create.metaTitle')) });
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('expenses.create.eyebrow') }}</p>
         <h1>{{ t('expenses.create.title') }}</h1>
         <p>{{ t('expenses.create.description') }}</p>
       </div>
@@ -58,6 +58,7 @@ useHead({ title: computed(() => t('expenses.create.metaTitle')) });
       @retry="records.refetch()"
     /><AppSkeleton v-else-if="records.isPending.value" /><ExpenseForm
       v-else
+      :timezone="session.user?.timezone"
       :records="records.data.value?.data"
       :submit-label="t('expenses.create.action')"
       :submitting="mutation.isPending.value"

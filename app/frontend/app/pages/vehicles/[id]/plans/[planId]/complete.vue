@@ -10,6 +10,7 @@ import { getVehicle, vehicleKeys } from '~/services/api/vehicles';
 import { maintenanceRecordInvalidationKeys } from '~/utils/maintenance-records';
 
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const route = useRoute();
 const { t } = useI18n();
 const client = useQueryClient();
@@ -27,7 +28,7 @@ const planQuery = useQuery({
 const serverError = ref('');
 const mutation = useMutation({
   mutationFn: (draft: MaintenanceRecordDraft) => {
-    const { planId: _planId, ...body } = draft;
+    const { planId: _planId, costItems: _costItems, ...body } = draft;
     return completeMaintenancePlan(id.value, planId.value, body);
   },
   onSuccess: async (record) => {
@@ -49,7 +50,6 @@ useHead({ title: computed(() => t('maintenance.records.complete.metaTitle')) });
   <div class="entity-page narrow">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('maintenance.records.complete.eyebrow') }}</p>
         <h1>{{ t('maintenance.records.complete.title') }}</h1>
         <p>{{ t('maintenance.records.complete.description') }}</p>
       </div>
@@ -79,6 +79,7 @@ useHead({ title: computed(() => t('maintenance.records.complete.metaTitle')) });
     />
     <MaintenanceRecordForm
       v-else
+      :timezone="session.user?.timezone"
       mode="complete"
       :vehicle="vehicleQuery.data.value"
       :plan="planQuery.data.value"

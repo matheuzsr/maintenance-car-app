@@ -36,9 +36,7 @@ useHead({ title: computed(() => t('maintenance.edit.metaTitle')) });
   <div class="entity-page narrow">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('maintenance.edit.eyebrow') }}</p>
         <h1>{{ t('maintenance.edit.title') }}</h1>
-        <p>{{ t('maintenance.edit.description') }}</p>
       </div>
       <NuxtLink class="text-link" :to="`/vehicles/${id}/plans`">{{
         t('actions.back')

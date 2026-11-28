@@ -8,7 +8,6 @@ useHead({ title: computed(() => t('notifications.settings.metaTitle')) });
   <div class="entity-page narrow">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('notifications.settings.eyebrow') }}</p>
         <h1>{{ t('notifications.settings.title') }}</h1>
         <p>{{ t('notifications.settings.description') }}</p>
       </div>

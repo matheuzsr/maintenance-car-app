@@ -6,8 +6,9 @@ withDefaults(
     modelValue: boolean;
     title: string;
     closeLabel: string;
+    position?: 'center' | 'bottom';
   }>(),
-  {},
+  { position: 'center' },
 );
 
 const emit = defineEmits<{
@@ -19,14 +20,21 @@ const emit = defineEmits<{
 <template>
   <Dialog
     :visible="modelValue"
+    :position="position"
     modal
+    dismissable-mask
     :header="title"
     :close-button-props="{ 'aria-label': closeLabel }"
     :pt="{
-      mask: { class: 'ui-dialog-mask' },
+      mask: {
+        class: [
+          'ui-dialog-mask',
+          { 'ui-dialog-mask--bottom': position === 'bottom' },
+        ],
+      },
       root: { class: 'ui-dialog' },
       header: { class: 'ui-dialog-header' },
-      headerActions: { class: 'ui-dialog-header-actions' },
+      pcCloseButton: { root: { class: 'ui-dialog-close' } },
       content: { class: 'ui-dialog-content' },
       footer: { class: 'ui-dialog-footer' },
     }"

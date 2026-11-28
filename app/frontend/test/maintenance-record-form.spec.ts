@@ -1,3 +1,4 @@
+import PrimeVue from 'primevue/config';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import MaintenanceRecordForm from '~/components/domain/MaintenanceRecordForm.vue';
@@ -39,7 +40,17 @@ const vehicle = {
 const mountForm = () =>
   mount(MaintenanceRecordForm, {
     props: { mode: 'standalone', vehicle, submitLabel: 'Salvar' },
-    global: { components: { AppInput, AppSelect, AppButton } },
+    global: {
+      plugins: [[PrimeVue, { unstyled: true }]],
+      components: {
+        AppInput,
+        AppSelect,
+        AppButton,
+        AppDatePicker: AppInput,
+        AppCurrencyInput: AppInput,
+        AppOdometerInput: AppInput,
+      },
+    },
   });
 
 describe('MaintenanceRecordForm', () => {
@@ -99,7 +110,17 @@ describe('MaintenanceRecordForm', () => {
         submitLabel: 'Salvar',
         disabled: true,
       },
-      global: { components: { AppInput, AppSelect, AppButton } },
+      global: {
+        plugins: [[PrimeVue, { unstyled: true }]],
+        components: {
+          AppInput,
+          AppSelect,
+          AppButton,
+          AppDatePicker: AppInput,
+          AppCurrencyInput: AppInput,
+          AppOdometerInput: AppInput,
+        },
+      },
     });
     expect(
       wrapper.get('#record-performed-at').attributes('disabled'),

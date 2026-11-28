@@ -36,7 +36,29 @@
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
   --header-height: 4.5rem;
-  --bottom-nav-height: 4.75rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --page-padding: var(--space-4);
+  --section-gap: var(--space-4);
+  --panel-padding: var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --page-padding: var(--space-6);
+    --section-gap: var(--space-6);
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --page-padding: var(--space-8);
+    --section-gap: var(--space-8);
+    --panel-padding: var(--space-6);
+  }
 }
 
 :root[data-theme='dark'] {
@@ -135,7 +157,8 @@ a {
 
 .entity-page {
   display: grid;
-  gap: clamp(1.5rem, 4vw, 2.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--section-gap);
 }
 .entity-page.narrow {
   width: min(100%, 48rem);
@@ -144,15 +167,23 @@ a {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
+}
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
 }
 .entity-heading h1 {
-  margin: 0.2rem 0;
+  margin: 0;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
   font-size: clamp(1.8rem, 4vw, 2.5rem);
   letter-spacing: -0.035em;
 }
 .entity-heading > div > p:last-child {
-  margin: 0;
+  margin: var(--space-2) 0 0;
   color: var(--text-muted);
 }
 .eyebrow {
@@ -165,17 +196,46 @@ a {
 }
 .entity-form {
   display: grid;
-  gap: 1rem;
-  padding: clamp(1.25rem, 4vw, 2rem);
+  gap: var(--space-4);
+  padding: var(--panel-padding);
   background: var(--surface);
   border: 1px solid var(--border);
   border-top: 0.25rem solid var(--primary);
   box-shadow: var(--shadow);
 }
+.auth-panel {
+  width: min(100%, 56rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.8fr);
+  align-items: center;
+  gap: clamp(1.5rem, 6vw, 5rem);
+}
+.auth-intro h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.auth-intro p {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+}
+.auth-panel form > p:not([role]) {
+  font-size: 0.875rem;
+}
+.auth-panel form a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+@media (max-width: 42rem) {
+  .auth-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: var(--space-4);
 }
 .form-actions {
   display: flex;
@@ -208,7 +268,7 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   padding: 0.625rem 1rem;
   color: var(--on-primary);
   background: var(--primary);
@@ -242,7 +302,7 @@ a {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-4);
   padding: 1rem;
   text-decoration: none;
 }
@@ -277,12 +337,12 @@ a {
 .checkbox-field {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 .reading-list li {
   display: grid;
   grid-template-columns: 1fr auto auto;
-  gap: 1rem;
+  gap: var(--space-4);
   padding: 1rem 0;
 }
 .reading-list time,
@@ -332,7 +392,8 @@ a {
 
 .ui-dialog {
   width: min(100%, 31rem);
-  overflow: hidden;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
   color: var(--text);
   background: var(--surface-raised);
   border: 1px solid var(--border);
@@ -343,7 +404,7 @@ a {
 .ui-dialog-header,
 .ui-dialog-content,
 .ui-dialog-footer {
-  padding: 1.25rem;
+  padding: var(--panel-padding);
 }
 
 .ui-dialog-header {
@@ -354,7 +415,11 @@ a {
   font-weight: 750;
 }
 
-.ui-dialog-header-actions button {
+.ui-dialog-close {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--radius-sm);
   min-width: 2.75rem;
   min-height: 2.75rem;
   color: var(--text-muted);
@@ -376,4 +441,14 @@ a {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+.ui-dialog-mask--bottom {
+  align-items: end;
+}
+.ui-dialog-mask--bottom .ui-dialog {
+  width: min(100%, 32rem);
+  max-height: 85dvh;
+  margin-bottom: env(safe-area-inset-bottom);
+  overflow: auto;
 }

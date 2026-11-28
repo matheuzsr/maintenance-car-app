@@ -13,9 +13,7 @@ const query = useQuery({ queryKey: vehicleKeys.all, queryFn: listVehicles });
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('vehicles.list.eyebrow') }}</p>
         <h1>{{ t('vehicles.list.title') }}</h1>
-        <p>{{ t('vehicles.list.description') }}</p>
       </div>
       <NuxtLink class="button-link" to="/vehicles/new"
         ><Plus :size="18" aria-hidden="true" />{{
@@ -32,7 +30,7 @@ const query = useQuery({ queryKey: vehicleKeys.all, queryFn: listVehicles });
       @retry="query.refetch()"
     />
     <AppEmptyState
-      v-else-if="!query.data.value?.data.length"
+      v-else-if="!query.data.value?.length"
       :title="t('vehicles.list.emptyTitle')"
       :description="t('vehicles.list.emptyDescription')"
       ><NuxtLink class="button-link" to="/vehicles/new">{{
@@ -40,7 +38,7 @@ const query = useQuery({ queryKey: vehicleKeys.all, queryFn: listVehicles });
       }}</NuxtLink></AppEmptyState
     >
     <ul v-else class="entity-list">
-      <li v-for="vehicle in query.data.value.data" :key="vehicle.id">
+      <li v-for="vehicle in query.data.value" :key="vehicle.id">
         <NuxtLink :to="`/vehicles/${vehicle.id}`">
           <CarFront :size="22" aria-hidden="true" /><span
             ><strong>{{ vehicle.nickname }}</strong

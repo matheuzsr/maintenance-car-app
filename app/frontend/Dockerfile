@@ -18,7 +18,7 @@ ENV NUXT_PUBLIC_API_BASE_URL=${NUXT_PUBLIC_API_BASE_URL}
 COPY app/frontend ./app/frontend
 COPY packages/api-contract ./packages/api-contract
 WORKDIR /workspace/app/frontend
-RUN npm run build
+RUN npx nuxt prepare && npm run build
 
 FROM node:22-alpine AS production
 ENV NODE_ENV=production

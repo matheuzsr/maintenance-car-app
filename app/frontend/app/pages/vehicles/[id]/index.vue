@@ -9,10 +9,12 @@ import {
 } from '~/services/api/vehicles';
 
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const route = useRoute();
 const { t } = useI18n();
 const queryClient = useQueryClient();
 const selection = useVehicleSelectionStore();
+const { isOnline } = useOnlineStatus();
 const id = computed(() => String(route.params.id));
 const query = useQuery({
   queryKey: computed(() => vehicleKeys.detail(id.value)),
@@ -47,8 +49,9 @@ const remove = useMutation({
     await navigateTo('/vehicles');
   },
 });
+const deleteOpen = ref(false);
 function confirmDelete(): void {
-  if (window.confirm(t('vehicles.detail.deleteConfirm'))) remove.mutate();
+  if (isOnline.value) remove.mutate();
 }
 </script>
 <template>
@@ -64,7 +67,6 @@ function confirmDelete(): void {
     <template v-else>
       <header class="entity-heading">
         <div>
-          <p class="eyebrow">{{ t('vehicles.detail.eyebrow') }}</p>
           <h1>{{ query.data.value.nickname }}</h1>
           <p>{{ query.data.value.brand }} {{ query.data.value.model }}</p>
         </div>
@@ -80,6 +82,7 @@ function confirmDelete(): void {
         </div>
       </header>
       <VehicleForm
+        :timezone="session.user?.timezone"
         :vehicle="query.data.value"
         :submit-label="t('actions.save')"
         :submitting="update.isPending.value"
@@ -91,13 +94,23 @@ function confirmDelete(): void {
       <section class="danger-zone">
         <h2>{{ t('vehicles.detail.dangerTitle') }}</h2>
         <p>{{ t('vehicles.detail.dangerDescription') }}</p>
+        <p v-if="remove.isError.value" class="form-error" role="alert">
+          {{ t('vehicles.detail.deleteError') }}
+        </p>
         <AppButton
+          :disabled="!isOnline"
           variant="danger"
           :loading="remove.isPending.value"
-          @click="confirmDelete"
+          @click="deleteOpen = true"
           >{{ t('actions.delete') }}</AppButton
         >
       </section>
     </template>
+    <AppDeleteDialog
+      v-model="deleteOpen"
+      :message="t('vehicles.detail.deleteConfirm')"
+      :disabled="!isOnline || remove.isPending.value"
+      @confirm="confirmDelete"
+    />
   </div>
 </template>

@@ -25,13 +25,12 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="login-panel" aria-labelledby="login-title">
-    <div class="login-intro">
-      <p>{{ t('login.eyebrow') }}</p>
+  <section class="auth-panel" aria-labelledby="login-title">
+    <div class="auth-intro">
       <h1 id="login-title">{{ t('login.title') }}</h1>
-      <span>{{ t('login.description') }}</span>
+      <p>{{ t('login.description') }}</p>
     </div>
-    <form @submit.prevent="submit">
+    <form class="entity-form" @submit.prevent="submit">
       <p
         v-if="route.query.pushCleanup === 'failed'"
         class="login-warning"
@@ -67,53 +66,10 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
-.login-panel {
-  width: min(100%, 56rem);
-  display: grid;
-  grid-template-columns: 1fr minmax(18rem, 0.8fr);
-  gap: clamp(2rem, 8vw, 6rem);
-  align-items: center;
-}
-.login-intro > p {
-  margin: 0;
-  color: var(--primary);
-  font-size: 0.7rem;
-  font-weight: 780;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-h1 {
-  margin: 0.5rem 0;
-  font-size: clamp(2.25rem, 6vw, 4rem);
-  line-height: 0.98;
-  letter-spacing: -0.05em;
-}
-.login-intro span {
-  color: var(--text-muted);
-}
-form {
-  display: grid;
-  gap: 1rem;
-  padding: clamp(1.25rem, 4vw, 2rem);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 0.25rem solid var(--primary);
-  box-shadow: var(--shadow);
-}
-form p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-}
 .login-warning {
   padding: 0.75rem;
   color: var(--warning);
   background: var(--warning-soft);
   border-left: 0.1875rem solid var(--warning);
-}
-@media (max-width: 42rem) {
-  .login-panel {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

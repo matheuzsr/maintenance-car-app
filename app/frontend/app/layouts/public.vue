@@ -15,7 +15,6 @@ onUnmounted(preferences.dispose);
       <ThemeControl />
     </header>
     <main id="main-content" class="public-main"><slot /></main>
-    <footer>{{ t('shell.publicFooter') }}</footer>
   </div>
 </template>
 
@@ -23,8 +22,8 @@ onUnmounted(preferences.dispose);
 .public-shell {
   min-height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  width: min(100% - 2rem, 72rem);
+  grid-template-rows: auto 1fr;
+  width: min(100% - 2 * var(--page-padding), 72rem);
   margin-inline: auto;
 }
 .public-header {
@@ -32,13 +31,13 @@ onUnmounted(preferences.dispose);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
   border-bottom: 1px solid var(--border);
 }
 .public-brand {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: var(--space-3);
   font-weight: 780;
   text-decoration: none;
 }
@@ -52,19 +51,11 @@ onUnmounted(preferences.dispose);
   border-radius: var(--radius-sm);
 }
 .public-header :deep(.ui-select-field) {
-  width: 10rem;
+  width: min(10rem, 40vw);
 }
 .public-main {
   display: grid;
   place-items: center;
-  padding-block: 3rem;
-}
-footer {
-  min-height: 4rem;
-  display: flex;
-  align-items: center;
-  color: var(--text-muted);
-  border-top: 1px solid var(--border);
-  font-size: 0.75rem;
+  padding-block: var(--section-gap);
 }
 </style>

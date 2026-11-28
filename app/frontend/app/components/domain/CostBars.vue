@@ -6,7 +6,9 @@ import {
   decimalToMinorUnits,
   formatDecimalCurrency,
 } from '~/utils/formatters';
-const props = defineProps<{ buckets: ApiSchemas['CostReportBucketDto'][] }>();
+const props = defineProps<{
+  buckets: Pick<ApiSchemas['CostReportBucketDto'], 'period' | 'total'>[];
+}>();
 const { t, locale } = useI18n();
 const maximum = computed(() =>
   props.buckets.reduce((max, bucket) => {

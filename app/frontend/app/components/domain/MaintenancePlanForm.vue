@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Checkbox from 'primevue/checkbox';
+import Textarea from 'primevue/textarea';
+import AppOdometerInput from '../ui/AppOdometerInput.vue';
 import { computed, ref, watch } from 'vue';
 import type {
   CreateMaintenancePlanInput,
@@ -136,70 +139,46 @@ function submit(): void {
         :options="categoryOptions"
         :disabled="disabled"
       />
-      <div class="ui-native-field">
-        <label for="plan-months">{{
-          t('maintenance.form.intervalMonths')
-        }}</label>
-        <input
-          id="plan-months"
-          v-model="intervalMonths"
-          type="number"
-          min="1"
-          max="1200"
-          :disabled="disabled"
-          :aria-invalid="Boolean(error)"
-          :aria-describedby="error ? 'plan-form-error' : undefined"
-          inputmode="numeric"
-        />
-      </div>
-      <div class="ui-native-field">
-        <label for="plan-km">{{ t('maintenance.form.intervalKm') }}</label>
-        <input
-          id="plan-km"
-          v-model="intervalKm"
-          type="number"
-          min="1"
-          max="10000000"
-          :disabled="disabled"
-          :aria-invalid="Boolean(error)"
-          :aria-describedby="error ? 'plan-form-error' : undefined"
-          inputmode="numeric"
-        />
-      </div>
-      <div class="ui-native-field">
-        <label for="plan-alert-days">{{
-          t('maintenance.form.alertBeforeDays')
-        }}</label>
-        <input
-          id="plan-alert-days"
-          v-model="alertBeforeDays"
-          type="number"
-          min="0"
-          max="3650"
-          :disabled="disabled"
-          inputmode="numeric"
-        />
-      </div>
-      <div class="ui-native-field">
-        <label for="plan-alert-km">{{
-          t('maintenance.form.alertBeforeKm')
-        }}</label>
-        <input
-          id="plan-alert-km"
-          v-model="alertBeforeKm"
-          type="number"
-          min="0"
-          max="10000000"
-          :disabled="disabled"
-          inputmode="numeric"
-        />
-      </div>
+      <AppOdometerInput
+        id="plan-months"
+        v-model="intervalMonths"
+        :label="t('maintenance.form.intervalMonths')"
+        :min="1"
+        :max="1200"
+        :disabled="disabled"
+        :error-id="error ? 'plan-form-error' : undefined"
+      />
+      <AppOdometerInput
+        id="plan-km"
+        v-model="intervalKm"
+        :label="t('maintenance.form.intervalKm')"
+        :min="1"
+        :max="10000000"
+        :disabled="disabled"
+        :error-id="error ? 'plan-form-error' : undefined"
+      />
+      <AppOdometerInput
+        id="plan-alert-days"
+        v-model="alertBeforeDays"
+        :label="t('maintenance.form.alertBeforeDays')"
+        :min="0"
+        :max="3650"
+        :disabled="disabled"
+      />
+      <AppOdometerInput
+        id="plan-alert-km"
+        v-model="alertBeforeKm"
+        :label="t('maintenance.form.alertBeforeKm')"
+        :min="0"
+        :max="10000000"
+        :disabled="disabled"
+      />
     </div>
     <div class="ui-native-field">
       <label for="plan-description">{{
         t('maintenance.form.description')
       }}</label>
-      <textarea
+      <Textarea
         id="plan-description"
         v-model="description"
         rows="3"
@@ -208,9 +187,12 @@ function submit(): void {
       />
     </div>
     <label class="checkbox-field"
-      ><input v-model="active" type="checkbox" :disabled="disabled" />{{
-        t('maintenance.form.active')
-      }}</label
+      ><Checkbox
+        v-model="active"
+        binary
+        :pt="{ box: { hidden: true } }"
+        :disabled="disabled"
+      />{{ t('maintenance.form.active') }}</label
     >
     <p
       v-if="error || serverError"

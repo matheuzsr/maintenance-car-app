@@ -40,7 +40,6 @@ useHead({ title: computed(() => t('maintenance.create.metaTitle')) });
   <div class="entity-page narrow">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('maintenance.create.eyebrow') }}</p>
         <h1>{{ t('maintenance.create.title') }}</h1>
         <p>{{ t('maintenance.create.description') }}</p>
       </div>

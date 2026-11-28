@@ -41,7 +41,6 @@ useHead({ title: computed(() => t('maintenance.agenda.metaTitle')) });
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('maintenance.agenda.eyebrow') }}</p>
         <h1>{{ t('maintenance.agenda.title') }}</h1>
         <p>{{ t('maintenance.agenda.description') }}</p>
       </div>
@@ -49,14 +48,13 @@ useHead({ title: computed(() => t('maintenance.agenda.metaTitle')) });
         t('maintenance.plans.create')
       }}</NuxtLink>
     </header>
-    <nav class="vehicle-tabs" :aria-label="t('maintenance.vehicleNavigation')">
-      <NuxtLink :to="`/vehicles/${id}`">{{
-        t('maintenance.links.vehicle')
-      }}</NuxtLink
-      ><NuxtLink :to="`/vehicles/${id}/plans`">{{
-        t('maintenance.links.plans')
-      }}</NuxtLink>
-    </nav>
+    <AppTabs
+      :label="t('maintenance.vehicleNavigation')"
+      :links="[
+        { to: `/vehicles/${id}`, label: t('maintenance.links.vehicle') },
+        { to: `/vehicles/${id}/plans`, label: t('maintenance.links.plans') },
+      ]"
+    />
     <AppSkeleton v-if="query.isPending.value" />
     <AppErrorState
       v-else-if="query.isError.value"
@@ -118,15 +116,5 @@ useHead({ title: computed(() => t('maintenance.agenda.metaTitle')) });
   background: var(--surface);
   border: 1px solid var(--border);
   border-top: 0.25rem solid var(--primary);
-}
-.vehicle-tabs {
-  display: flex;
-  gap: 1rem;
-  border-bottom: 1px solid var(--border);
-}
-.vehicle-tabs a {
-  padding: 0.6rem 0;
-  color: var(--primary);
-  font-weight: 680;
 }
 </style>
