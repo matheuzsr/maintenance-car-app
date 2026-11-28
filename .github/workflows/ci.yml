@@ -51,9 +51,10 @@ jobs:
       JWT_ACCESS_EXPIRES_IN: 15m
       JWT_REFRESH_SECRET: ci-refresh-secret-replace-outside-ci
       JWT_REFRESH_EXPIRES_IN: 30d
+      # Mock VAPID credentials for CI only. Never use these in a deployment.
       VAPID_SUBJECT: mailto:ci@example.com
-      VAPID_PUBLIC_KEY: ci-placeholder-public-key
-      VAPID_PRIVATE_KEY: ci-placeholder-private-key
+      VAPID_PUBLIC_KEY: 'BMrKEGgbriWIzzian8-TQ63keQMbk296x67dXtu-koT-D52R5KAZulnq60o3zAiyixf646iMX0ckaB3_Vj_t2Yo'
+      VAPID_PRIVATE_KEY: 'vR-NaVuF5VnKSQip4MgSwRKqIdjAvPPbNblfLT-vC-E'
       CORS_ORIGIN: http://localhost:3001
       NUXT_PUBLIC_API_BASE_URL: http://localhost:3000
 
@@ -69,6 +70,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
 
       - name: Apply database migrations
         run: npm run prisma:migrate:deploy
