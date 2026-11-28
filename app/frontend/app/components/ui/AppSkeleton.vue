@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Skeleton from 'primevue/skeleton';
 withDefaults(defineProps<{ lines?: number; label?: string }>(), {
   lines: 3,
   label: 'Loading content',
@@ -8,11 +9,12 @@ withDefaults(defineProps<{ lines?: number; label?: string }>(), {
 <template>
   <div class="skeleton" role="status" aria-live="polite">
     <span class="sr-only">{{ label }}</span>
-    <span
+    <Skeleton
       v-for="line in lines"
       :key="line"
       class="skeleton__line"
-      :style="{ width: `${100 - (line - 1) * 13}%` }"
+      :width="`${Math.max(20, 100 - (line - 1) * 13)}%`"
+      height="0.75rem"
     />
   </div>
 </template>

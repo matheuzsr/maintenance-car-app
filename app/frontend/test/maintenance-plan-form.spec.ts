@@ -1,3 +1,4 @@
+import PrimeVue from 'primevue/config';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import MaintenancePlanForm from '~/components/domain/MaintenancePlanForm.vue';
@@ -24,7 +25,10 @@ describe('MaintenancePlanForm', () => {
   it('disables its write controls while offline', () => {
     const wrapper = mount(MaintenancePlanForm, {
       props: { submitLabel: 'Salvar', disabled: true },
-      global: { components: { AppInput, AppSelect, AppButton } },
+      global: {
+        plugins: [[PrimeVue, { unstyled: true }]],
+        components: { AppInput, AppSelect, AppButton },
+      },
     });
     expect(wrapper.get('#plan-km').attributes('disabled')).toBeDefined();
     expect(
@@ -34,7 +38,10 @@ describe('MaintenancePlanForm', () => {
   it('rejects a plan without an interval', async () => {
     const wrapper = mount(MaintenancePlanForm, {
       props: { submitLabel: 'Salvar' },
-      global: { components: { AppInput, AppSelect, AppButton } },
+      global: {
+        plugins: [[PrimeVue, { unstyled: true }]],
+        components: { AppInput, AppSelect, AppButton },
+      },
     });
     await wrapper.get('[data-name]').setValue('Óleo');
     await wrapper.get('[data-category]').trigger('click');
@@ -48,11 +55,15 @@ describe('MaintenancePlanForm', () => {
   it('emits normalized data for a valid custom plan', async () => {
     const wrapper = mount(MaintenancePlanForm, {
       props: { submitLabel: 'Salvar' },
-      global: { components: { AppInput, AppSelect, AppButton } },
+      global: {
+        plugins: [[PrimeVue, { unstyled: true }]],
+        components: { AppInput, AppSelect, AppButton },
+      },
     });
     await wrapper.get('[data-name]').setValue('Óleo');
     await wrapper.get('[data-category]').trigger('click');
     await wrapper.get('#plan-km').setValue('10000');
+    await wrapper.get('#plan-km').trigger('blur');
     await wrapper.get('form').trigger('submit');
     expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({
       name: 'Óleo',

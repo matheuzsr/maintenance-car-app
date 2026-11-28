@@ -38,12 +38,12 @@ without forcing the frontend into the backend deployment model.
 - TanStack Query for remote data, caching, invalidation, and mutations;
 - `openapi-typescript` for generated API types from the backend OpenAPI JSON;
 - a small typed API client owned by the application;
-- VeeValidate with Zod schemas for forms;
+- Zod and form-specific validation for user input;
 - Vue I18n through the Nuxt integration;
 - `@vite-pwa/nuxt` for the manifest, service worker, updates, and Web Push;
-- Chart.js through a thin application wrapper for cost visualizations;
+- an application-owned cost chart with a textual value for each period;
 - Lucide icons, using a consistent subset and stroke weight;
-- date-fns with explicit user timezone handling where necessary.
+- native `Intl` formatting with explicit user timezone handling.
 
 Dependencies must be pinned through the lockfile. Generated OpenAPI types must
 never be manually edited.
@@ -88,6 +88,7 @@ npm run api:generate
 
 - `/login`
 - `/register`
+- `/status` — API connectivity and retry
 - `/forgot-password` as a disabled future route until backend support exists
 
 ### Authenticated routes
@@ -100,7 +101,7 @@ npm run api:generate
 - `/vehicles/:vehicleId/plans` — maintenance plans
 - `/vehicles/:vehicleId/history` — completed maintenance
 - `/vehicles/:vehicleId/expenses` — maintenance expenses
-- `/reports` — monthly and annual cost reports
+- `/reports` — monthly and annual cost reports by vehicle or for the entire garage
 - `/notifications` — notification inbox
 - `/settings/profile` — profile, locale, timezone, and theme
 - `/settings/notifications` — push permission and subscriptions
@@ -203,6 +204,7 @@ AppButton
 AppInput
 AppSelect
 AppDialog
+AppDeleteDialog
 AppDrawer
 AppTable
 AppPagination
@@ -215,6 +217,10 @@ AppStatusBadge
 AppEmptyState
 AppSkeleton
 ```
+
+Use PrimeVue DatePicker for date fields and enable `showTime` for date and
+time fields. The wrapper keeps the existing local date or date-time strings
+at the form boundary. Use AppDeleteDialog for destructive confirmations.
 
 Domain components live separately:
 
@@ -465,15 +471,37 @@ alerts.
 
 **Navigable outcome:** a release candidate ready for the selected VPS.
 
+### F0–F5 implementation status
+
+| Phase | Delivered                                                                                                                                                                                                                                                                                   | Open work                                                                                                                                                                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F0    | npm workspaces, generated OpenAPI contract, CI contract check, typed client, Docker development startup and public API diagnostic at `/status`.                                                                                                                                             | Production deployment is tracked in F7.                                                                                                                                                           |
+| F1    | Theme and component gallery, responsive shell, reusable date, currency and odometer fields, pagination, table, route tabs, feedback and mobile drawer. Mobile navigation includes Expenses and a More menu.                                                                                 | Complete the formal keyboard, screen-reader and responsive accessibility review.                                                                                                                  |
+| F2    | Account registration, login, logout, session restore, vehicle CRUD and odometer history. The global selector includes all vehicle pages and falls back safely when a vehicle is unavailable. `/settings/profile` shows the account, timezone and available locale and allows theme changes. | Editing profile fields or the account timezone requires a backend update endpoint. Additional production locales remain deferred.                                                                 |
+| F3    | The dashboard shows the selected vehicle, urgency and separate calendar/mileage reasons, six monthly totals, current and previous month costs, recent history, and a contextual link to enable push. Plans and agenda use the existing API.                                                 | Validate real device layouts and push delivery as part of F6/F7.                                                                                                                                  |
+| F4    | Plan completion and standalone records, history filters, details, editing, deletion, stale-data feedback and cache invalidation. Maintenance date fields use the account timezone. A browser test covers recording a plan completion and opening it from the dashboard.                     | The completion endpoint accepts a total. Itemized costs are available when creating or editing a history record. Expand coverage for historical edits, deletion conflicts and template selection. |
+| F5    | Monthly and annual spend reports for the selected vehicle or the entire garage. The frontend combines authenticated per-vehicle results in integer cents and preserves the backend rule for linked expenses. A browser test checks the displayed total.                                     | Expand browser coverage for expense editing and filter combinations.                                                                                                                              |
+
+The implementation uses direct Zod validation, `Intl` for locale/timezone
+formatting, and a text-backed cost chart. The consolidated report uses the current
+per-vehicle API, so large garages make multiple requests. Server-side
+aggregation would require a new API contract.
+
+The Playwright smoke test runs against a separate Docker project and database.
+It covers the status page, registration, vehicle creation, odometer updates,
+session restore, agenda, plan completion, dashboard history, consolidated costs
+and mobile access to profile. MSW integration, visual regression and the
+remaining scenarios in section 14 are open.
+
 ## 17. Agent and model strategy
 
-| Work | Model | Reasoning |
-| --- | --- | --- |
-| Frontend architecture, authentication, PWA, push, security, and final reviews | `gpt-5.6-sol` | `high` |
-| Design system direction, complex state, API integration, and test architecture | `gpt-5.6-sol` | `high` |
-| Pages, CRUD flows, routine components, tests, documentation, and refinements | `gpt-5.6-sol` | `medium` |
-| Well-defined cost-sensitive implementation work | `gpt-5.6-terra` | `high` |
-| Exceptional unresolved architectural or concurrency problems only | `gpt-5.6-sol` | `xhigh` |
+| Work                                                                           | Model           | Reasoning |
+| ------------------------------------------------------------------------------ | --------------- | --------- |
+| Frontend architecture, authentication, PWA, push, security, and final reviews  | `gpt-5.6-sol`   | `high`    |
+| Design system direction, complex state, API integration, and test architecture | `gpt-5.6-sol`   | `high`    |
+| Pages, CRUD flows, routine components, tests, documentation, and refinements   | `gpt-5.6-sol`   | `medium`  |
+| Well-defined cost-sensitive implementation work                                | `gpt-5.6-terra` | `high`    |
+| Exceptional unresolved architectural or concurrency problems only              | `gpt-5.6-sol`   | `xhigh`   |
 
 Independent feature work may run in parallel only after shared contracts and
 design-system APIs are stable. Changes to the generated API contract, global

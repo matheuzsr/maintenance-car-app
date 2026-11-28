@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  costReportQuery,
-  expenseQuery,
-  pageAfterDeletingItem,
-} from '~/services/api/expenses';
+import { costReportQuery, expenseQuery } from '~/services/api/expenses';
 
 describe('expense and report request serialization', () => {
   it('serializes pagination and inclusive expense filters', () => {
@@ -24,11 +20,5 @@ describe('expense and report request serialization', () => {
     expect(costReportQuery({ vehicleId: 'vehicle-1', period: 'monthly' })).toBe(
       'vehicleId=vehicle-1&period=monthly',
     );
-  });
-
-  it('returns to the previous page after deleting its last item', () => {
-    expect(pageAfterDeletingItem(3, 1)).toBe(2);
-    expect(pageAfterDeletingItem(3, 2)).toBe(3);
-    expect(pageAfterDeletingItem(1, 1)).toBe(1);
   });
 });

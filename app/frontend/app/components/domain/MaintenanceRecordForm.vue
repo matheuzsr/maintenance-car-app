@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import Checkbox from 'primevue/checkbox';
+import Textarea from 'primevue/textarea';
 import { computed, ref, watch } from 'vue';
 import type {
   ExpenseCategory,
@@ -6,7 +8,10 @@ import type {
   MaintenanceRecord,
   Vehicle,
 } from '~/types/api';
-import { localDateTimeToIso, toLocalDateTimeInput } from '~/utils/date-time';
+import {
+  toZonedDateTimeInput,
+  zonedLocalDateTimeToIso,
+} from '~/utils/date-time';
 import { decimalToMinorUnits, formatDecimalCurrency } from '~/utils/formatters';
 
 interface MaintenanceCostItemDraft {
@@ -35,6 +40,7 @@ const props = withDefaults(
     record?: MaintenanceRecord;
     submitting?: boolean;
     submitLabel: string;
+    timezone?: string;
     serverError?: string;
     disabled?: boolean;
   }>(),
@@ -43,6 +49,7 @@ const props = withDefaults(
     plan: undefined,
     record: undefined,
     submitting: false,
+    timezone: 'America/Sao_Paulo',
     serverError: undefined,
     disabled: false,
   },
@@ -58,8 +65,9 @@ const costCategories: ExpenseCategory[] = [
 ];
 
 const description = ref('');
-const performedAt = ref(toLocalDateTimeInput(new Date()));
+const performedAt = ref(toZonedDateTimeInput(new Date(), props.timezone));
 const odometerKm = ref('');
+const completionCost = ref('');
 const workshop = ref('');
 const notes = ref('');
 const costItems = ref<MaintenanceCostItemDraft[]>([
@@ -97,7 +105,8 @@ const referenceDate = computed(() =>
 const staleReasons = computed(() => {
   const reasons: string[] = [];
   const km = Number(odometerKm.value);
-  const date = performedAt.value ? new Date(performedAt.value) : undefined;
+  const instant = zonedLocalDateTimeToIso(performedAt.value, props.timezone);
+  const date = instant ? new Date(instant) : undefined;
   if (
     odometerKm.value.trim() &&
     Number.isFinite(km) &&
@@ -121,8 +130,8 @@ const staleReasons = computed(() => {
 function reset(): void {
   description.value = props.record?.description ?? props.plan?.name ?? '';
   performedAt.value = props.record
-    ? toLocalDateTimeInput(new Date(props.record.performedAt))
-    : toLocalDateTimeInput(new Date());
+    ? toZonedDateTimeInput(new Date(props.record.performedAt), props.timezone)
+    : toZonedDateTimeInput(new Date(), props.timezone);
   odometerKm.value = String(
     props.record?.odometerKm ?? props.vehicle.currentOdometerKm,
   );
@@ -181,8 +190,13 @@ function removeCostItem(index: number): void {
 }
 
 function submit(): void {
-  const performedAtIso = localDateTimeToIso(performedAt.value);
+  const performedAtIso = zonedLocalDateTimeToIso(
+    performedAt.value,
+    props.timezone,
+  );
   const km = Number(odometerKm.value);
+  const completion = props.mode === 'complete';
+  const completedCost = normalizeAmount(completionCost.value);
   const normalizedCostItems = costItems.value.map((item) => ({
     category: item.category,
     description: item.description.trim(),
@@ -204,7 +218,9 @@ function submit(): void {
     km < 0 ||
     workshop.value.trim().length > 120 ||
     notes.value.trim().length > 2000 ||
-    !everyCostItemIsValid
+    (completion
+      ? !/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(completedCost)
+      : !everyCostItemIsValid)
   ) {
     error.value = t('maintenance.records.form.validation');
     return;
@@ -220,8 +236,9 @@ function submit(): void {
     odometerKm: km,
     ...(workshop.value.trim() ? { workshop: workshop.value.trim() } : {}),
     ...(notes.value.trim() ? { notes: notes.value.trim() } : {}),
-    totalCost: totalCost.value,
-    costItems: normalizedCostItems,
+    ...(completion
+      ? { totalCost: completedCost }
+      : { totalCost: totalCost.value, costItems: normalizedCostItems }),
     ...(props.mode !== 'complete' && planId.value
       ? { planId: planId.value }
       : {}),
@@ -246,18 +263,14 @@ function submit(): void {
         :options="planOptions"
         :disabled="disabled"
       />
-      <div class="ui-native-field">
-        <label for="record-performed-at">{{
-          t('maintenance.records.form.performedAt')
-        }}</label>
-        <input
-          id="record-performed-at"
-          v-model="performedAt"
-          type="datetime-local"
-          :disabled="disabled"
-        />
-      </div>
-      <AppInput
+      <AppDatePicker
+        id="record-performed-at"
+        v-model="performedAt"
+        :label="t('maintenance.records.form.performedAt')"
+        show-time
+        :disabled="disabled"
+      />
+      <AppOdometerInput
         id="record-odometer"
         v-model="odometerKm"
         :label="t('maintenance.records.form.odometer')"
@@ -270,7 +283,15 @@ function submit(): void {
         :disabled="disabled"
       />
     </div>
+    <AppCurrencyInput
+      v-if="mode === 'complete'"
+      id="completion-total"
+      v-model="completionCost"
+      :label="t('maintenance.records.form.cost')"
+      :disabled="disabled"
+    />
     <section
+      v-else
       class="record-cost-items"
       :aria-label="t('maintenance.records.form.costItems')"
     >
@@ -299,12 +320,11 @@ function submit(): void {
           :label="t('maintenance.records.form.costItemDescription')"
           :disabled="disabled"
         />
-        <AppInput
+        <AppCurrencyInput
           :id="`record-cost-item-amount-${index}`"
           v-model="item.amount"
           :label="t('maintenance.records.form.costItemAmount')"
           :disabled="disabled"
-          inputmode="decimal"
         />
         <AppButton
           type="button"
@@ -338,7 +358,7 @@ function submit(): void {
       <label for="record-notes">{{
         t('maintenance.records.form.notes')
       }}</label>
-      <textarea
+      <Textarea
         id="record-notes"
         v-model="notes"
         rows="4"
@@ -353,9 +373,10 @@ function submit(): void {
       </ul>
       <p>{{ t('maintenance.records.stale.effect') }}</p>
       <label>
-        <input
+        <Checkbox
           v-model="acknowledgeStale"
-          type="checkbox"
+          binary
+          :pt="{ box: { hidden: true } }"
           :disabled="disabled"
         />
         {{ t('maintenance.records.stale.confirm') }}

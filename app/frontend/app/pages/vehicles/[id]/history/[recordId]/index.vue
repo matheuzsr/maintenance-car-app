@@ -12,6 +12,7 @@ import {
 } from '~/utils/maintenance-records';
 
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const route = useRoute();
 const { t, n, locale } = useI18n();
 const client = useQueryClient();
@@ -37,15 +38,16 @@ const remove = useMutation({
     deleteError.value = t(maintenanceRecordDeleteErrorKey(error));
   },
 });
+const deleteOpen = ref(false);
 function confirmDelete(): void {
   if (!isOnline.value) return;
   deleteError.value = '';
-  if (window.confirm(t('maintenance.records.detail.deleteConfirm')))
-    remove.mutate();
+  remove.mutate();
 }
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat(locale.value, {
     dateStyle: 'long',
+    timeZone: session.user?.timezone,
     timeStyle: 'short',
   }).format(new Date(value));
 const formatMoney = (value: string) =>
@@ -72,7 +74,6 @@ useHead({
     <template v-else>
       <header class="entity-heading">
         <div>
-          <p class="eyebrow">{{ t('maintenance.records.detail.eyebrow') }}</p>
           <h1>{{ query.data.value.description }}</h1>
           <p>
             <time :datetime="query.data.value.performedAt">{{
@@ -145,11 +146,17 @@ useHead({
           variant="danger"
           :loading="remove.isPending.value"
           :disabled="!isOnline"
-          @click="confirmDelete"
+          @click="deleteOpen = true"
           >{{ t('actions.delete') }}</AppButton
         >
       </section>
     </template>
+    <AppDeleteDialog
+      v-model="deleteOpen"
+      :message="t('maintenance.records.detail.deleteConfirm')"
+      :disabled="!isOnline || remove.isPending.value"
+      @confirm="confirmDelete"
+    />
   </div>
 </template>
 

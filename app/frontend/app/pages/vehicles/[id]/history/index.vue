@@ -9,6 +9,7 @@ import { maintenanceRecordQuery } from '~/utils/maintenance-records';
 import { formatDecimalCurrency } from '~/utils/formatters';
 
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const route = useRoute();
 const { t, n, locale } = useI18n();
 const id = computed(() => String(route.params.id));
@@ -35,13 +36,15 @@ const planOptions = computed(() => [
     value: plan.id,
   })),
 ]);
-watch(planId, () => {
+watch([id, planId], ([vehicleId], [previousVehicleId]) => {
+  if (vehicleId !== previousVehicleId) planId.value = '';
   page.value = 1;
 });
 const formatDate = (value: string) =>
-  new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-    new Date(value),
-  );
+  new Intl.DateTimeFormat(locale.value, {
+    dateStyle: 'medium',
+    timeZone: session.user?.timezone,
+  }).format(new Date(value));
 const formatMoney = (value: string) =>
   formatDecimalCurrency(value, locale.value);
 useHead({ title: computed(() => t('maintenance.records.list.metaTitle')) });
@@ -51,28 +54,24 @@ useHead({ title: computed(() => t('maintenance.records.list.metaTitle')) });
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('maintenance.records.list.eyebrow') }}</p>
         <h1>{{ t('maintenance.records.list.title') }}</h1>
-        <p>{{ t('maintenance.records.list.description') }}</p>
       </div>
       <NuxtLink class="button-link" :to="`/vehicles/${id}/history/new`">{{
         t('maintenance.records.list.create')
       }}</NuxtLink>
     </header>
-    <nav class="vehicle-tabs" :aria-label="t('maintenance.vehicleNavigation')">
-      <NuxtLink :to="`/vehicles/${id}`">{{
-        t('maintenance.links.vehicle')
-      }}</NuxtLink>
-      <NuxtLink :to="`/vehicles/${id}/agenda`">{{
-        t('maintenance.links.agenda')
-      }}</NuxtLink>
-      <NuxtLink :to="`/vehicles/${id}/plans`">{{
-        t('maintenance.links.plans')
-      }}</NuxtLink>
-      <NuxtLink :to="`/vehicles/${id}/expenses`">{{
-        t('maintenance.links.expenses')
-      }}</NuxtLink>
-    </nav>
+    <AppTabs
+      :label="t('maintenance.vehicleNavigation')"
+      :links="[
+        { to: `/vehicles/${id}`, label: t('maintenance.links.vehicle') },
+        { to: `/vehicles/${id}/agenda`, label: t('maintenance.links.agenda') },
+        { to: `/vehicles/${id}/plans`, label: t('maintenance.links.plans') },
+        {
+          to: `/vehicles/${id}/expenses`,
+          label: t('maintenance.links.expenses'),
+        },
+      ]"
+    />
     <AppSelect
       id="record-plan-filter"
       v-model="planId"
@@ -119,41 +118,15 @@ useHead({ title: computed(() => t('maintenance.records.list.metaTitle')) });
         </NuxtLink>
       </li>
     </ol>
-    <nav
-      v-if="(recordsQuery.data.value?.meta.totalPages ?? 0) > 1"
-      class="pagination"
-      :aria-label="t('maintenance.records.list.pagination')"
-    >
-      <AppButton variant="secondary" :disabled="page <= 1" @click="page--">{{
-        t('actions.previous')
-      }}</AppButton>
-      <span>{{
-        t('maintenance.records.list.page', {
-          page,
-          total: recordsQuery.data.value?.meta.totalPages,
-        })
-      }}</span>
-      <AppButton
-        variant="secondary"
-        :disabled="page >= (recordsQuery.data.value?.meta.totalPages ?? 1)"
-        @click="page++"
-        >{{ t('actions.next') }}</AppButton
-      >
-    </nav>
+    <AppPagination
+      v-model="page"
+      :total="recordsQuery.data.value?.meta.totalPages ?? 0"
+      :label="t('maintenance.records.list.pagination')"
+    />
   </div>
 </template>
 
 <style scoped>
-.vehicle-tabs {
-  display: flex;
-  gap: 1rem;
-  border-bottom: 1px solid var(--border);
-}
-.vehicle-tabs a {
-  padding: 0.6rem 0;
-  color: var(--primary);
-  font-weight: 680;
-}
 .record-list {
   margin: 0;
   padding: 0;

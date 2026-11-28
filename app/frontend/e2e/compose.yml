@@ -1,0 +1,15 @@
+services:
+  api:
+    environment:
+      CORS_ORIGIN: http://localhost:3101
+    ports: !override
+      - '127.0.0.1:3100:3000'
+  frontend:
+    environment:
+      NUXT_PUBLIC_API_BASE_URL: http://localhost:3100
+    ports: !override
+      - '127.0.0.1:3101:3001'
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []

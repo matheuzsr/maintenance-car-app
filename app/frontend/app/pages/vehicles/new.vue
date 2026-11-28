@@ -4,6 +4,7 @@ import type { CreateVehicleInput } from '~/types/api';
 import { createVehicle, vehicleKeys } from '~/services/api/vehicles';
 
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const { t } = useI18n();
 const queryClient = useQueryClient();
 const selection = useVehicleSelectionStore();
@@ -24,12 +25,11 @@ function submit(input: CreateVehicleInput): void {
   <div class="entity-page narrow">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('vehicles.create.eyebrow') }}</p>
         <h1>{{ t('vehicles.create.title') }}</h1>
-        <p>{{ t('vehicles.create.description') }}</p>
       </div>
     </header>
     <VehicleForm
+      :timezone="session.user?.timezone"
       :submit-label="t('vehicles.create.action')"
       :submitting="mutation.isPending.value"
       :error="mutation.isError.value ? t('vehicles.create.error') : undefined"

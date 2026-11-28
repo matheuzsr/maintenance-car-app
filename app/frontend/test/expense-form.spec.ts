@@ -1,3 +1,4 @@
+import PrimeVue from 'primevue/config';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
@@ -28,7 +29,17 @@ describe('ExpenseForm', () => {
   it('sums item decimal strings and preserves the linked record', async () => {
     const wrapper = mount(ExpenseForm, {
       props: { submitLabel: 'Salvar' },
-      global: { components: { AppInput, AppSelect, AppButton } },
+      global: {
+        plugins: [[PrimeVue, { unstyled: true }]],
+        components: {
+          AppInput,
+          AppSelect,
+          AppButton,
+          AppDatePicker: AppInput,
+          AppCurrencyInput: AppInput,
+          AppOdometerInput: AppInput,
+        },
+      },
     });
     await wrapper.get('#expense-description').setValue('Pastilhas');
     await wrapper.get('#expense-item-description-0').setValue('Pastilhas');
@@ -82,7 +93,17 @@ describe('ExpenseForm', () => {
           updatedAt: new Date().toISOString(),
         },
       },
-      global: { components: { AppInput, AppSelect, AppButton } },
+      global: {
+        plugins: [[PrimeVue, { unstyled: true }]],
+        components: {
+          AppInput,
+          AppSelect,
+          AppButton,
+          AppDatePicker: AppInput,
+          AppCurrencyInput: AppInput,
+          AppOdometerInput: AppInput,
+        },
+      },
     });
     await wrapper.get('form').trigger('submit');
     expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({

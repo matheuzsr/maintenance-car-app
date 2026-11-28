@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from 'primevue/checkbox';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import type { CreateOdometerReadingInput } from '~/types/api';
 import {
@@ -6,17 +7,25 @@ import {
   listOdometerReadings,
   vehicleKeys,
 } from '~/services/api/vehicles';
-import { localDateTimeToIso, toLocalDateTimeInput } from '~/utils/date-time';
+import { maintenanceKeys } from '~/services/api/maintenance';
+import {
+  toZonedDateTimeInput,
+  zonedLocalDateTimeToIso,
+} from '~/utils/date-time';
 
 definePageMeta({ middleware: 'auth' });
 const route = useRoute();
 const { t, n, locale } = useI18n();
 const client = useQueryClient();
+const session = useSessionStore();
+const timezone = computed(() => session.user?.timezone ?? 'America/Sao_Paulo');
+const { isOnline } = useOnlineStatus();
 const id = computed(() => String(route.params.id));
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat(locale.value, {
     dateStyle: 'medium',
     timeStyle: 'short',
+    timeZone: timezone.value,
   }).format(new Date(value));
 useHead({ title: computed(() => t('odometer.metaTitle')) });
 const query = useQuery({
@@ -24,19 +33,24 @@ const query = useQuery({
   queryFn: () => listOdometerReadings(id.value),
 });
 const odometerKm = ref('');
-const recordedAt = ref(toLocalDateTimeInput(new Date()));
+const recordedAt = ref(toZonedDateTimeInput(new Date(), timezone.value));
 const confirmLowerReading = ref(false);
 const error = ref('');
+const saved = ref(false);
 const mutation = useMutation({
   mutationFn: (body: CreateOdometerReadingInput) =>
     createOdometerReading(id.value, body),
   onSuccess: async () => {
+    saved.value = true;
     odometerKm.value = '';
     confirmLowerReading.value = false;
     await Promise.all([
       client.invalidateQueries({ queryKey: vehicleKeys.odometer(id.value) }),
       client.invalidateQueries({ queryKey: vehicleKeys.all }),
       client.invalidateQueries({ queryKey: vehicleKeys.detail(id.value) }),
+      client.invalidateQueries({
+        queryKey: maintenanceKeys.agendaBase(id.value),
+      }),
     ]);
   },
   onError: () => {
@@ -44,8 +58,13 @@ const mutation = useMutation({
   },
 });
 function submit(): void {
+  if (!isOnline.value || mutation.isPending.value) return;
+  saved.value = false;
   const value = Number(odometerKm.value);
-  const recordedAtIso = localDateTimeToIso(recordedAt.value);
+  const recordedAtIso = zonedLocalDateTimeToIso(
+    recordedAt.value,
+    timezone.value,
+  );
   if (
     !odometerKm.value.trim() ||
     !Number.isInteger(value) ||
@@ -67,35 +86,44 @@ function submit(): void {
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('odometer.eyebrow') }}</p>
         <h1>{{ t('odometer.title') }}</h1>
-        <p>{{ t('odometer.description') }}</p>
       </div>
       <NuxtLink class="text-link" :to="`/vehicles/${id}`">{{
         t('odometer.back')
       }}</NuxtLink>
     </header>
     <form class="entity-form compact-form" @submit.prevent="submit">
-      <AppInput
+      <AppOdometerInput
         id="reading"
         v-model="odometerKm"
         :label="t('odometer.fields.value')"
       />
-      <div class="ui-native-field">
-        <label for="reading-at">{{ t('odometer.fields.recordedAt') }}</label
-        ><input id="reading-at" v-model="recordedAt" type="datetime-local" />
-      </div>
+      <AppDatePicker
+        id="reading-at"
+        v-model="recordedAt"
+        :label="t('odometer.fields.recordedAt')"
+        show-time
+      />
       <label class="checkbox-field"
-        ><input v-model="confirmLowerReading" type="checkbox" />{{
-          t('odometer.fields.confirmLower')
-        }}</label
+        ><Checkbox
+          v-model="confirmLowerReading"
+          binary
+          :pt="{ box: { hidden: true } }"
+        />{{ t('odometer.fields.confirmLower') }}</label
       >
       <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-      <AppButton type="submit" :loading="mutation.isPending.value">{{
-        t('odometer.action')
-      }}</AppButton>
+      <AppButton
+        type="submit"
+        :loading="mutation.isPending.value"
+        :disabled="!isOnline"
+        >{{ t('odometer.action') }}</AppButton
+      >
+      <AppToast
+        :message="saved ? t('odometer.saved') : ''"
+        @close="saved = false"
+      />
     </form>
-    <section>
+    <section class="odometer-history">
       <h2>{{ t('odometer.history') }}</h2>
       <AppSkeleton v-if="query.isPending.value" /><AppErrorState
         v-else-if="query.isError.value"
@@ -108,15 +136,35 @@ function submit(): void {
         :title="t('odometer.emptyTitle')"
         :description="t('odometer.emptyDescription')"
       />
-      <ol v-else class="reading-list">
-        <li v-for="reading in query.data.value.data" :key="reading.id">
-          <strong class="tabular">{{ n(reading.odometerKm) }} km</strong
-          ><time :datetime="reading.recordedAt">{{
+      <AppTable
+        v-else
+        :caption="t('odometer.history')"
+        :rows="query.data.value.data"
+        :columns="[
+          t('odometer.fields.value'),
+          t('odometer.fields.recordedAt'),
+          t('odometer.sourceLabel'),
+        ]"
+      >
+        <template #cell="{ row: reading, index }">
+          <strong v-if="index === 0" class="tabular"
+            >{{ n(reading.odometerKm) }} km</strong
+          >
+          <time v-else-if="index === 1" :datetime="reading.recordedAt">{{
             formatDate(reading.recordedAt)
-          }}</time
-          ><span>{{ t(`odometer.source.${reading.source}`) }}</span>
-        </li>
-      </ol>
+          }}</time>
+          <template v-else>{{
+            t(`odometer.source.${reading.source}`)
+          }}</template>
+        </template>
+      </AppTable>
     </section>
   </div>
 </template>
+
+<style scoped>
+.odometer-history {
+  display: grid;
+  gap: var(--space-3);
+}
+</style>

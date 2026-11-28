@@ -30,9 +30,16 @@ const query = useQuery({
   queryFn: () => listMaintenancePlans(id.value, filters.value),
 });
 const plans = computed(() => query.data.value?.data ?? []);
-watch([category, activity], () => {
+watch([id, category, activity], () => {
   page.value = 1;
 });
+watch(
+  () => query.data.value?.meta.totalPages,
+  (totalPages) => {
+    if (totalPages !== undefined)
+      page.value = Math.min(page.value, Math.max(1, totalPages));
+  },
+);
 const categoryOptions = computed(() => [
   { label: t('maintenance.filters.allCategories'), value: '' },
   ...(
@@ -55,26 +62,36 @@ const activityOptions = computed(() => [
   { label: t('maintenance.filters.all'), value: 'all' },
 ]);
 const remove = useMutation({
-  mutationFn: (planId: string) => deleteMaintenancePlan(id.value, planId),
-  onSuccess: async () => {
+  mutationFn: ({ vehicleId, itemId }: { vehicleId: string; itemId: string }) =>
+    deleteMaintenancePlan(vehicleId, itemId),
+  onSuccess: async (_, { vehicleId }) => {
     await Promise.all([
-      client.invalidateQueries({ queryKey: maintenanceKeys.plans(id.value) }),
+      client.invalidateQueries({ queryKey: maintenanceKeys.plans(vehicleId) }),
       client.invalidateQueries({
-        queryKey: maintenanceKeys.agendaBase(id.value),
+        queryKey: maintenanceKeys.agendaBase(vehicleId),
       }),
     ]);
   },
 });
 const deleteError = ref('');
+const deleteOpen = ref(false);
+const deleteTarget = ref<string>();
+watch(id, () => {
+  deleteOpen.value = false;
+  deleteTarget.value = undefined;
+  deleteError.value = '';
+});
 function confirmDelete(planId: string): void {
   if (!isOnline.value) return;
   deleteError.value = '';
-  if (window.confirm(t('maintenance.plans.deleteConfirm')))
-    remove.mutate(planId, {
+  remove.mutate(
+    { vehicleId: id.value, itemId: planId },
+    {
       onError: () => {
         deleteError.value = t('maintenance.plans.deleteError');
       },
-    });
+    },
+  );
 }
 useHead({ title: computed(() => t('maintenance.plans.metaTitle')) });
 </script>
@@ -83,7 +100,6 @@ useHead({ title: computed(() => t('maintenance.plans.metaTitle')) });
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('maintenance.plans.eyebrow') }}</p>
         <h1>{{ t('maintenance.plans.title') }}</h1>
         <p>{{ t('maintenance.plans.description') }}</p>
       </div>
@@ -91,17 +107,17 @@ useHead({ title: computed(() => t('maintenance.plans.metaTitle')) });
         t('maintenance.plans.create')
       }}</NuxtLink>
     </header>
-    <nav class="plan-links">
-      <NuxtLink :to="`/vehicles/${id}/agenda`">{{
-        t('maintenance.links.agenda')
-      }}</NuxtLink
-      ><NuxtLink :to="`/vehicles/${id}/history`">{{
-        t('maintenance.links.history')
-      }}</NuxtLink
-      ><NuxtLink :to="`/vehicles/${id}`">{{
-        t('maintenance.links.vehicle')
-      }}</NuxtLink>
-    </nav>
+    <AppTabs
+      :label="t('maintenance.vehicleNavigation')"
+      :links="[
+        { to: `/vehicles/${id}/agenda`, label: t('maintenance.links.agenda') },
+        {
+          to: `/vehicles/${id}/history`,
+          label: t('maintenance.links.history'),
+        },
+        { to: `/vehicles/${id}`, label: t('maintenance.links.vehicle') },
+      ]"
+    />
     <div class="plan-filters">
       <AppSelect
         id="plan-filter-category"
@@ -172,48 +188,30 @@ useHead({ title: computed(() => t('maintenance.plans.metaTitle')) });
             variant="quiet"
             :loading="remove.isPending.value"
             :disabled="!isOnline"
-            @click="confirmDelete(plan.id)"
+            @click="
+              deleteTarget = plan.id;
+              deleteOpen = true;
+            "
             >{{ t('actions.delete') }}</AppButton
           >
         </div>
       </li>
     </ul>
-    <nav
-      v-if="
-        query.data.value?.meta.totalPages &&
-        query.data.value.meta.totalPages > 1
-      "
-      class="pagination"
-      :aria-label="t('maintenance.plans.pagination')"
-    >
-      <AppButton variant="secondary" :disabled="page <= 1" @click="page--">{{
-        t('actions.previous')
-      }}</AppButton>
-      <span>{{
-        t('maintenance.plans.page', {
-          page,
-          total: query.data.value.meta.totalPages,
-        })
-      }}</span>
-      <AppButton
-        variant="secondary"
-        :disabled="page >= query.data.value.meta.totalPages"
-        @click="page++"
-        >{{ t('actions.next') }}</AppButton
-      >
-    </nav>
+    <AppPagination
+      v-model="page"
+      :total="query.data.value?.meta.totalPages ?? 0"
+      :label="t('maintenance.plans.pagination')"
+    />
+    <AppDeleteDialog
+      v-model="deleteOpen"
+      :message="t('maintenance.plans.deleteConfirm')"
+      :disabled="!isOnline || remove.isPending.value"
+      @confirm="deleteTarget && confirmDelete(deleteTarget)"
+    />
   </div>
 </template>
 
 <style scoped>
-.plan-links {
-  display: flex;
-  gap: 1rem;
-}
-.plan-links a {
-  color: var(--primary);
-  font-weight: 680;
-}
 .plan-filters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 15rem));
@@ -241,17 +239,6 @@ useHead({ title: computed(() => t('maintenance.plans.metaTitle')) });
 .plan-list p {
   color: var(--text-muted);
   font-size: 0.82rem;
-}
-.row-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
 }
 @media (max-width: 42rem) {
   .plan-filters {

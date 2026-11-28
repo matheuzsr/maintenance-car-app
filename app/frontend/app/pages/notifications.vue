@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Checkbox from 'primevue/checkbox';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { CalendarClock, Gauge, ChevronRight } from 'lucide-vue-next';
 import {
@@ -10,6 +11,7 @@ import { notificationDeepLink } from '~/utils/notifications';
 import type { MaintenanceNotification } from '~/types/api';
 
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const { t, locale } = useI18n();
 const queryClient = useQueryClient();
 useHead({ title: computed(() => t('notifications.inbox.metaTitle')) });
@@ -40,6 +42,7 @@ const readMutation = useMutation({
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat(locale.value, {
     dateStyle: 'medium',
+    timeZone: session.user?.timezone,
     timeStyle: 'short',
   }).format(new Date(value));
 
@@ -53,7 +56,6 @@ function changeUnreadFilter(value: boolean): void {
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('notifications.inbox.eyebrow') }}</p>
         <h1>{{ t('notifications.inbox.title') }}</h1>
         <p>{{ t('notifications.inbox.description') }}</p>
       </div>
@@ -63,12 +65,11 @@ function changeUnreadFilter(value: boolean): void {
     </header>
 
     <label class="unread-filter">
-      <input
-        :checked="unreadOnly"
-        type="checkbox"
-        @change="
-          changeUnreadFilter(($event.target as HTMLInputElement).checked)
-        "
+      <Checkbox
+        :model-value="unreadOnly"
+        binary
+        :pt="{ box: { hidden: true } }"
+        @update:model-value="changeUnreadFilter(Boolean($event))"
       />
       <span>{{ t('notifications.inbox.unreadOnly') }}</span>
     </label>
@@ -141,30 +142,11 @@ function changeUnreadFilter(value: boolean): void {
         </li>
       </ol>
 
-      <nav
-        v-if="(query.data.value?.meta.totalPages ?? 1) > 1"
-        class="pagination"
-        :aria-label="t('notifications.inbox.pagination')"
-      >
-        <AppButton
-          variant="secondary"
-          :disabled="page <= 1"
-          @click="page -= 1"
-          >{{ t('actions.previous') }}</AppButton
-        >
-        <span class="tabular">{{
-          t('notifications.inbox.page', {
-            page,
-            total: query.data.value?.meta.totalPages ?? 1,
-          })
-        }}</span>
-        <AppButton
-          variant="secondary"
-          :disabled="page >= (query.data.value?.meta.totalPages ?? 1)"
-          @click="page += 1"
-          >{{ t('actions.next') }}</AppButton
-        >
-      </nav>
+      <AppPagination
+        v-model="page"
+        :total="query.data.value?.meta.totalPages ?? 0"
+        :label="t('notifications.inbox.pagination')"
+      />
     </template>
   </div>
 </template>
@@ -174,7 +156,7 @@ function changeUnreadFilter(value: boolean): void {
   min-height: 2.75rem;
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   width: fit-content;
   color: var(--text-muted);
   font-weight: 680;
@@ -199,9 +181,9 @@ function changeUnreadFilter(value: boolean): void {
   min-height: 5.5rem;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 0.875rem;
+  gap: var(--space-4);
   align-items: center;
-  padding: 1rem;
+  padding: var(--panel-padding);
   color: var(--text-muted);
   background: transparent;
   border: 0;
@@ -227,13 +209,13 @@ function changeUnreadFilter(value: boolean): void {
 .notification-item__content {
   min-width: 0;
   display: grid;
-  gap: 0.3rem;
+  gap: var(--space-1);
 }
 .notification-item__topline {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 .notification-item small {
   color: var(--text-muted);
@@ -243,12 +225,6 @@ function changeUnreadFilter(value: boolean): void {
   height: 0.55rem;
   background: var(--primary);
   border-radius: 50%;
-}
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
 }
 @media (max-width: 40rem) {
   .entity-heading {

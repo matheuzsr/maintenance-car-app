@@ -4,14 +4,14 @@ import {
   deleteExpense,
   expenseKeys,
   listExpenses,
-  pageAfterDeletingItem,
   reportKeys,
 } from '~/services/api/expenses';
 import type { ExpenseCategory } from '~/types/api';
-import { localDateTimeToIso } from '~/utils/date-time';
+import { zonedLocalDateTimeToIso } from '~/utils/date-time';
 import { formatDecimalCurrency } from '~/utils/formatters';
 
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const route = useRoute();
 const { t, locale } = useI18n();
 const client = useQueryClient();
@@ -22,12 +22,17 @@ const category = ref('');
 const from = ref('');
 const to = ref('');
 const deleteError = ref('');
+const timezone = computed(() => session.user?.timezone ?? 'America/Sao_Paulo');
 const filters = computed(() => ({
   page: page.value,
   limit: 20,
   ...(category.value ? { category: category.value as ExpenseCategory } : {}),
-  ...(from.value ? { incurredFrom: localDateTimeToIso(from.value) } : {}),
-  ...(to.value ? { incurredTo: localDateTimeToIso(to.value) } : {}),
+  ...(from.value
+    ? { incurredFrom: zonedLocalDateTimeToIso(from.value, timezone.value) }
+    : {}),
+  ...(to.value
+    ? { incurredTo: zonedLocalDateTimeToIso(to.value, timezone.value) }
+    : {}),
 }));
 const query = useQuery({
   queryKey: computed(() => expenseKeys.list(id.value, filters.value)),
@@ -39,37 +44,52 @@ const categoryOptions = computed(() => [
     ['LABOR', 'PARTS', 'DIAGNOSTICS', 'TOWING', 'OTHER'] as ExpenseCategory[]
   ).map((value) => ({ value, label: t(`expenses.categories.${value}`) })),
 ]);
-watch([category, from, to], () => (page.value = 1));
+watch([id, category, from, to], () => (page.value = 1));
+watch(
+  () => query.data.value?.meta.totalPages,
+  (totalPages) => {
+    if (totalPages !== undefined)
+      page.value = Math.min(page.value, Math.max(1, totalPages));
+  },
+);
 const remove = useMutation({
-  mutationFn: (expenseId: string) => deleteExpense(id.value, expenseId),
-  onSuccess: async () => {
-    page.value = pageAfterDeletingItem(
-      page.value,
-      query.data.value?.data.length ?? 0,
-    );
+  mutationFn: ({ vehicleId, itemId }: { vehicleId: string; itemId: string }) =>
+    deleteExpense(vehicleId, itemId),
+  onSuccess: async (_, { vehicleId }) => {
     await Promise.all([
-      client.invalidateQueries({ queryKey: expenseKeys.vehicle(id.value) }),
-      client.invalidateQueries({ queryKey: reportKeys.vehicle(id.value) }),
+      client.invalidateQueries({ queryKey: expenseKeys.vehicle(vehicleId) }),
+      client.invalidateQueries({ queryKey: reportKeys.vehicle(vehicleId) }),
     ]);
   },
 });
-function confirmDelete(expenseId: string): void {
-  if (!isOnline.value || !window.confirm(t('expenses.delete.confirm'))) return;
+const deleteOpen = ref(false);
+const deleteTarget = ref<string>();
+watch(id, () => {
+  deleteOpen.value = false;
+  deleteTarget.value = undefined;
   deleteError.value = '';
-  remove.mutate(expenseId, {
-    onError: (error) => {
-      const status = (error as { response?: { status?: number } }).response
-        ?.status;
-      deleteError.value = t(
-        status === 409 ? 'expenses.delete.conflict' : 'expenses.delete.error',
-      );
+});
+function confirmDelete(expenseId: string): void {
+  if (!isOnline.value) return;
+  deleteError.value = '';
+  remove.mutate(
+    { vehicleId: id.value, itemId: expenseId },
+    {
+      onError: (error) => {
+        const status = (error as { response?: { status?: number } }).response
+          ?.status;
+        deleteError.value = t(
+          status === 409 ? 'expenses.delete.conflict' : 'expenses.delete.error',
+        );
+      },
     },
-  });
+  );
 }
 const formatDate = (value: string) =>
-  new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-    new Date(value),
-  );
+  new Intl.DateTimeFormat(locale.value, {
+    dateStyle: 'medium',
+    timeZone: session.user?.timezone,
+  }).format(new Date(value));
 useHead({ title: computed(() => t('expenses.list.metaTitle')) });
 </script>
 
@@ -77,7 +97,6 @@ useHead({ title: computed(() => t('expenses.list.metaTitle')) });
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('expenses.list.eyebrow') }}</p>
         <h1>{{ t('expenses.list.title') }}</h1>
         <p>{{ t('expenses.list.description') }}</p>
       </div>
@@ -85,15 +104,17 @@ useHead({ title: computed(() => t('expenses.list.metaTitle')) });
         t('expenses.list.create')
       }}</NuxtLink>
     </header>
-    <nav class="vehicle-tabs" :aria-label="t('maintenance.vehicleNavigation')">
-      <NuxtLink :to="`/vehicles/${id}`">{{
-        t('maintenance.links.vehicle')
-      }}</NuxtLink>
-      <NuxtLink :to="`/vehicles/${id}/history`">{{
-        t('maintenance.links.history')
-      }}</NuxtLink>
-      <NuxtLink to="/reports">{{ t('navigation.reports') }}</NuxtLink>
-    </nav>
+    <AppTabs
+      :label="t('maintenance.vehicleNavigation')"
+      :links="[
+        { to: `/vehicles/${id}`, label: t('maintenance.links.vehicle') },
+        {
+          to: `/vehicles/${id}/history`,
+          label: t('maintenance.links.history'),
+        },
+        { to: '/reports', label: t('navigation.reports') },
+      ]"
+    />
     <div class="expense-filters">
       <AppSelect
         id="expense-filter-category"
@@ -102,14 +123,20 @@ useHead({ title: computed(() => t('expenses.list.metaTitle')) });
         :label="t('expenses.filters.category')"
         :options="categoryOptions"
       />
-      <div class="ui-native-field">
-        <label for="expense-from">{{ t('expenses.filters.from') }}</label
-        ><input id="expense-from" v-model="from" type="datetime-local" />
-      </div>
-      <div class="ui-native-field">
-        <label for="expense-to">{{ t('expenses.filters.to') }}</label
-        ><input id="expense-to" v-model="to" type="datetime-local" />
-      </div>
+      <AppDatePicker
+        id="expense-from"
+        v-model="from"
+        :max="to || undefined"
+        :label="t('expenses.filters.from')"
+        show-time
+      />
+      <AppDatePicker
+        id="expense-to"
+        v-model="to"
+        :min="from || undefined"
+        :label="t('expenses.filters.to')"
+        show-time
+      />
     </div>
     <AppSkeleton v-if="query.isPending.value" />
     <AppErrorState
@@ -157,50 +184,32 @@ useHead({ title: computed(() => t('expenses.list.metaTitle')) });
           variant="quiet"
           :disabled="!isOnline"
           :loading="remove.isPending.value"
-          @click="confirmDelete(expense.id)"
+          @click="
+            deleteTarget = expense.id;
+            deleteOpen = true;
+          "
           >{{ t('actions.delete') }}</AppButton
         >
       </li>
     </ol>
-    <nav
-      v-if="(query.data.value?.meta.totalPages ?? 0) > 1"
-      class="pagination"
-      :aria-label="t('expenses.list.pagination')"
-    >
-      <AppButton variant="secondary" :disabled="page <= 1" @click="page--">{{
-        t('actions.previous')
-      }}</AppButton
-      ><span>{{
-        t('expenses.list.page', {
-          page,
-          total: query.data.value?.meta.totalPages,
-        })
-      }}</span
-      ><AppButton
-        variant="secondary"
-        :disabled="page >= (query.data.value?.meta.totalPages ?? 1)"
-        @click="page++"
-        >{{ t('actions.next') }}</AppButton
-      >
-    </nav>
+    <AppPagination
+      v-model="page"
+      :total="query.data.value?.meta.totalPages ?? 0"
+      :label="t('expenses.list.pagination')"
+    />
+    <AppDeleteDialog
+      v-model="deleteOpen"
+      :message="t('expenses.delete.confirm')"
+      :disabled="!isOnline || remove.isPending.value"
+      @confirm="deleteTarget && confirmDelete(deleteTarget)"
+    />
   </div>
 </template>
 
 <style scoped>
-.vehicle-tabs,
 .expense-filters {
   display: flex;
-  gap: 1rem;
-}
-.vehicle-tabs {
-  border-bottom: 1px solid var(--border);
-}
-.vehicle-tabs a {
-  padding: 0.6rem 0;
-  color: var(--primary);
-  font-weight: 680;
-}
-.expense-filters {
+  gap: var(--space-4);
   align-items: end;
 }
 .expense-filters > * {
@@ -234,12 +243,6 @@ useHead({ title: computed(() => t('expenses.list.metaTitle')) });
 .expense-list p {
   color: var(--text-muted);
   font-size: 0.85rem;
-}
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
 }
 @media (max-width: 42rem) {
   .expense-filters {

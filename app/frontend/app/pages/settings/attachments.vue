@@ -10,7 +10,6 @@ useHead({ title: computed(() => t('settings.attachments.metaTitle')) });
   <div class="entity-page narrow">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('settings.attachments.eyebrow') }}</p>
         <h1>{{ t('settings.attachments.title') }}</h1>
         <p>{{ t('settings.attachments.description') }}</p>
       </div>

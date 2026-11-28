@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Tag from 'primevue/tag';
 withDefaults(
   defineProps<{
     label: string;
@@ -9,10 +10,10 @@ withDefaults(
 </script>
 
 <template>
-  <span class="status-badge" :class="`status-badge--${status}`">
+  <Tag class="status-badge" :class="`status-badge--${status}`">
     <span class="status-badge__mark" aria-hidden="true" />
     {{ label }}
-  </span>
+  </Tag>
 </template>
 
 <style scoped>

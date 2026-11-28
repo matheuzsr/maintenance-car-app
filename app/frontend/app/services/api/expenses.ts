@@ -61,13 +61,6 @@ export function costReportQuery(filters: CostReportFilters): string {
   return query.toString();
 }
 
-export function pageAfterDeletingItem(
-  page: number,
-  currentPageCount: number,
-): number {
-  return page > 1 && currentPageCount <= 1 ? page - 1 : page;
-}
-
 export const listExpenses = (vehicleId: string, filters: ExpenseFilters) =>
   apiRequest<Paginated<Expense>>(
     `/api/v1/vehicles/${vehicleId}/expenses?${expenseQuery(filters)}`,

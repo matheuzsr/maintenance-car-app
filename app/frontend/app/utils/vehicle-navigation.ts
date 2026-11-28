@@ -12,7 +12,14 @@ export function vehicleSelectionTarget(
     if (vehicleIndex >= 0 && segments[vehicleIndex + 1] === routeVehicleId) {
       segments[vehicleIndex + 1] = selectedId;
       const { vehicle: _vehicle, ...remainingQuery } = query;
-      return { path: segments.join('/'), query: remainingQuery };
+      const resourceIndex = vehicleIndex + 3;
+      const resource = segments[resourceIndex];
+      // Existing plans, records and expenses belong to the original vehicle.
+      const target =
+        resource && resource !== 'new'
+          ? segments.slice(0, resourceIndex)
+          : segments;
+      return { path: target.join('/'), query: remainingQuery };
     }
   }
 

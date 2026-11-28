@@ -14,8 +14,19 @@ export const vehicleKeys = {
   odometer: (id: string) => ['vehicles', id, 'odometer'] as const,
 };
 
-export const listVehicles = () =>
-  apiRequest<Paginated<Vehicle>>('/api/v1/vehicles?limit=100');
+export async function listVehicles(): Promise<Vehicle[]> {
+  const firstPage = await apiRequest<Paginated<Vehicle>>(
+    '/api/v1/vehicles?limit=100',
+  );
+  const vehicles = [...firstPage.data];
+  for (let page = 2; page <= firstPage.meta.totalPages; page += 1) {
+    const nextPage = await apiRequest<Paginated<Vehicle>>(
+      `/api/v1/vehicles?limit=100&page=${page}`,
+    );
+    vehicles.push(...nextPage.data);
+  }
+  return vehicles;
+}
 export const getVehicle = (id: string) =>
   apiRequest<Vehicle>(`/api/v1/vehicles/${id}`);
 export const createVehicle = (body: CreateVehicleInput) =>

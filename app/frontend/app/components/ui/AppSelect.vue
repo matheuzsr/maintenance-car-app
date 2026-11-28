@@ -56,7 +56,9 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
 <style scoped>
 .ui-select-field {
+  min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.375rem;
 }
 
@@ -66,6 +68,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 }
 
 .ui-select {
+  min-width: 0;
   min-height: 2.75rem;
   display: flex;
   align-items: center;
@@ -91,11 +94,15 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
 :global(.ui-select__label) {
   flex: 1;
-  padding: 0.625rem 0.75rem;
+  min-width: 0;
+  padding: 0.625rem var(--space-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :global(.ui-select__dropdown) {
-  width: 2.75rem;
+  flex: 0 0 2.75rem;
   display: grid;
   place-items: center;
 }

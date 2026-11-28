@@ -12,6 +12,7 @@ import {
 } from '~/services/api/maintenance';
 import type { CreateExpenseInput } from '~/types/api';
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const route = useRoute();
 const { t } = useI18n();
 const client = useQueryClient();
@@ -52,9 +53,7 @@ useHead({ title: computed(() => t('expenses.edit.metaTitle')) });
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('expenses.edit.eyebrow') }}</p>
         <h1>{{ t('expenses.edit.title') }}</h1>
-        <p>{{ t('expenses.edit.description') }}</p>
       </div>
     </header>
     <AppErrorState
@@ -72,6 +71,7 @@ useHead({ title: computed(() => t('expenses.edit.metaTitle')) });
       v-else-if="expense.isPending.value || records.isPending.value"
     /><ExpenseForm
       v-else-if="expense.data.value"
+      :timezone="session.user?.timezone"
       mode="edit"
       :expense="expense.data.value"
       :records="records.data.value?.data"

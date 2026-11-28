@@ -11,6 +11,19 @@ services:
       REDIS_URL: redis://redis:6379
     ports:
       - '${PORT:-3000}:3000'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'wget',
+          '-q',
+          '-O',
+          '/dev/null',
+          'http://127.0.0.1:3000/api/v1/health/ready',
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 40
     volumes:
       - ./app/backend/src:/workspace/app/backend/src
       - ./app/backend/prisma:/workspace/app/backend/prisma
@@ -50,9 +63,18 @@ services:
     env_file: app/frontend/.env
     ports:
       - '${FRONTEND_PORT:-3001}:3001'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3001/']
+      interval: 3s
+      timeout: 3s
+      retries: 40
     volumes:
-      - ./app/frontend:/workspace/app/frontend
-      - ./packages/api-contract:/workspace/packages/api-contract
+      - ./app/frontend/app:/workspace/app/frontend/app
+      - ./app/frontend/i18n:/workspace/app/frontend/i18n
+      - ./app/frontend/public:/workspace/app/frontend/public
+      - ./app/frontend/service-worker:/workspace/app/frontend/service-worker
+      - ./app/frontend/nuxt.config.ts:/workspace/app/frontend/nuxt.config.ts
+      - ./packages/api-contract/src:/workspace/packages/api-contract/src
     depends_on:
       - api
 

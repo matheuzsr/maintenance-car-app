@@ -1,8 +1,14 @@
 node_modules
+**/node_modules
 dist
 coverage
+**/test-results
+**/playwright-report
 .nuxt
+**/.nuxt
 .output
+**/.output
 .git
 .env
+**/.env
 npm-debug.log*

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Textarea from 'primevue/textarea';
 import { computed, ref, watch } from 'vue';
 import type {
   CreateExpenseInput,
@@ -6,7 +7,10 @@ import type {
   ExpenseCategory,
   MaintenanceRecord,
 } from '~/types/api';
-import { localDateTimeToIso, toLocalDateTimeInput } from '~/utils/date-time';
+import {
+  toZonedDateTimeInput,
+  zonedLocalDateTimeToIso,
+} from '~/utils/date-time';
 import { decimalToMinorUnits, formatDecimalCurrency } from '~/utils/formatters';
 
 interface ExpenseItemForm {
@@ -23,6 +27,7 @@ const props = withDefaults(
     submitting?: boolean;
     disabled?: boolean;
     submitLabel: string;
+    timezone?: string;
     serverError?: string;
   }>(),
   {
@@ -30,6 +35,7 @@ const props = withDefaults(
     expense: undefined,
     records: () => [],
     submitting: false,
+    timezone: 'America/Sao_Paulo',
     disabled: false,
     serverError: undefined,
   },
@@ -45,7 +51,7 @@ const categories: ExpenseCategory[] = [
 ];
 const category = ref<ExpenseCategory>('PARTS');
 const description = ref('');
-const incurredAt = ref(toLocalDateTimeInput(new Date()));
+const incurredAt = ref(toZonedDateTimeInput(new Date(), props.timezone));
 const items = ref<ExpenseItemForm[]>([
   { category: 'PARTS', description: '', amount: '' },
 ]);
@@ -62,7 +68,7 @@ const recordOptions = computed(() => [
   { value: '', label: t('expenses.form.noRecord') },
   ...props.records.map((record) => ({
     value: record.id,
-    label: `${new Intl.DateTimeFormat(locale.value, { dateStyle: 'short' }).format(new Date(record.performedAt))} · ${record.description}`,
+    label: `${new Intl.DateTimeFormat(locale.value, { dateStyle: 'short', timeZone: props.timezone }).format(new Date(record.performedAt))} · ${record.description}`,
   })),
 ]);
 
@@ -84,8 +90,8 @@ watch(
     category.value = expense?.category ?? 'PARTS';
     description.value = expense?.description ?? '';
     incurredAt.value = expense
-      ? toLocalDateTimeInput(new Date(expense.incurredAt))
-      : toLocalDateTimeInput(new Date());
+      ? toZonedDateTimeInput(new Date(expense.incurredAt), props.timezone)
+      : toZonedDateTimeInput(new Date(), props.timezone);
     items.value = expense?.items?.length
       ? expense.items.map((item) => ({
           category: item.category,
@@ -134,7 +140,7 @@ function removeItem(index: number): void {
 }
 
 function submit(): void {
-  const occurred = localDateTimeToIso(incurredAt.value);
+  const occurred = zonedLocalDateTimeToIso(incurredAt.value, props.timezone);
   const normalizedItems = items.value.map((item) => ({
     category: item.category,
     description: item.description.trim(),
@@ -191,17 +197,13 @@ function submit(): void {
         :label="t('expenses.form.description')"
         :disabled="disabled"
       />
-      <div class="ui-native-field">
-        <label for="expense-incurred-at">{{
-          t('expenses.form.incurredAt')
-        }}</label>
-        <input
-          id="expense-incurred-at"
-          v-model="incurredAt"
-          type="datetime-local"
-          :disabled="disabled"
-        />
-      </div>
+      <AppDatePicker
+        id="expense-incurred-at"
+        v-model="incurredAt"
+        :label="t('expenses.form.incurredAt')"
+        show-time
+        :disabled="disabled"
+      />
       <AppSelect
         id="expense-record"
         v-model="maintenanceRecordId"
@@ -233,10 +235,9 @@ function submit(): void {
           :label="t('expenses.form.itemDescription')"
           :disabled="disabled"
         />
-        <AppInput
+        <AppCurrencyInput
           :id="`expense-item-amount-${index}`"
           v-model="item.amount"
-          inputmode="decimal"
           :label="t('expenses.form.itemAmount')"
           :disabled="disabled"
         />
@@ -269,7 +270,7 @@ function submit(): void {
     </section>
     <div class="ui-native-field">
       <label for="expense-notes">{{ t('expenses.form.notes') }}</label>
-      <textarea
+      <Textarea
         id="expense-notes"
         v-model="notes"
         rows="4"

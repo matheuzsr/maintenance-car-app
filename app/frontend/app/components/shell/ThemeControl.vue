@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { ThemePreference } from '~/stores/preferences';
 
+withDefaults(defineProps<{ id?: string }>(), { id: 'theme-preference' });
+
 const { t } = useI18n();
 const preferences = usePreferencesStore();
 const options = computed(() => [
@@ -17,7 +19,7 @@ const selected = computed({
 
 <template>
   <AppSelect
-    id="theme-preference"
+    :id="id"
     v-model="selected"
     :label="t('theme.label')"
     :options="options"

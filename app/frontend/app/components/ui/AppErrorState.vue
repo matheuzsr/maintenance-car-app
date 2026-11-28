@@ -22,8 +22,8 @@ defineEmits<{ retry: [] }>();
 .error-state {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem;
+  gap: var(--space-3);
+  padding: var(--panel-padding);
   color: var(--danger);
   background: var(--danger-soft);
   border-left: 0.25rem solid var(--danger);

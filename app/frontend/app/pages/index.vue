@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/vue-query';
 import { CarFront, CircleGauge } from 'lucide-vue-next';
 import {
   getMaintenanceAgenda,
+  listMaintenanceRecords,
   maintenanceKeys,
 } from '~/services/api/maintenance';
 import { listVehicles, vehicleKeys } from '~/services/api/vehicles';
@@ -10,24 +11,44 @@ import { sortAgendaByUrgency } from '~/utils/maintenance';
 
 definePageMeta({ middleware: 'auth' });
 const { t, n, locale } = useI18n();
-const today = computed(() =>
-  new Intl.DateTimeFormat(locale.value, { dateStyle: 'full' }).format(
-    new Date(),
-  ),
-);
+const session = useSessionStore();
+const timezone = computed(() => session.user?.timezone ?? 'America/Sao_Paulo');
+const canOfferPush = ref(false);
+onMounted(() => {
+  canOfferPush.value =
+    'serviceWorker' in navigator &&
+    'PushManager' in window &&
+    'Notification' in window &&
+    Notification.permission === 'default';
+});
 const selection = useVehicleSelectionStore();
 useHead({ title: computed(() => t('dashboard.metaTitle')) });
 const query = useQuery({ queryKey: vehicleKeys.all, queryFn: listVehicles });
 const vehicle = computed(
   () =>
-    query.data.value?.data.find(({ id }) => id === selection.selectedId) ??
-    query.data.value?.data[0],
+    query.data.value?.find(({ id }) => id === selection.selectedId) ??
+    query.data.value?.[0],
 );
 const agenda = useQuery({
   queryKey: computed(() => maintenanceKeys.agenda(vehicle.value?.id ?? 'none')),
   queryFn: () => getMaintenanceAgenda(vehicle.value!.id),
   enabled: computed(() => Boolean(vehicle.value)),
 });
+const recentFilters = { page: 1, limit: 3 };
+const recent = useQuery({
+  queryKey: computed(() =>
+    maintenanceKeys.records(vehicle.value?.id ?? 'none', recentFilters),
+  ),
+  queryFn: () => listMaintenanceRecords(vehicle.value!.id, recentFilters),
+  enabled: computed(() => Boolean(vehicle.value)),
+});
+const recentDate = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      dateStyle: 'medium',
+      timeZone: timezone.value,
+    }),
+);
 const urgent = computed(() =>
   sortAgendaByUrgency(agenda.data.value ?? []).slice(0, 3),
 );
@@ -37,21 +58,12 @@ const overdueCount = computed(
       (entry) => entry.status.overallStatus === 'OVERDUE',
     ).length,
 );
-watch(
-  () => query.data.value?.data,
-  (items) => {
-    if (items) selection.reconcile(items.map(({ id }) => id));
-  },
-  { immediate: true },
-);
 </script>
 <template>
   <div class="entity-page">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ today }}</p>
         <h1>{{ t('dashboard.title') }}</h1>
-        <p>{{ t('dashboard.realSubtitle') }}</p>
       </div>
     </header>
     <AppSkeleton v-if="query.isPending.value" />
@@ -70,37 +82,38 @@ watch(
         t('vehicles.list.create')
       }}</NuxtLink></AppEmptyState
     >
-    <template v-else>
-      <section class="vehicle-summary">
-        <CarFront :size="26" aria-hidden="true" />
-        <div>
-          <p>{{ t('dashboard.vehicleSelected') }}</p>
-          <h2>{{ vehicle.nickname }}</h2>
-          <span
-            >{{ vehicle.brand }} {{ vehicle.model }} · {{ vehicle.year }}</span
+    <div v-else class="dashboard-grid">
+      <div class="dashboard-vehicle">
+        <section class="vehicle-summary">
+          <CarFront :size="26" aria-hidden="true" />
+          <div>
+            <h2>{{ vehicle.nickname }}</h2>
+            <span
+              >{{ vehicle.brand }} {{ vehicle.model }} ·
+              {{ vehicle.year }}</span
+            >
+          </div>
+          <div class="summary-odometer">
+            <CircleGauge :size="20" aria-hidden="true" /><strong class="tabular"
+              >{{ n(vehicle.currentOdometerKm) }} km</strong
+            >
+          </div>
+        </section>
+        <div class="dashboard-actions">
+          <NuxtLink
+            class="button-link"
+            :to="`/vehicles/${vehicle.id}/odometer`"
+            >{{ t('dashboard.odometer.action') }}</NuxtLink
+          ><NuxtLink
+            class="button-link secondary"
+            :to="`/vehicles/${vehicle.id}`"
+            >{{ t('actions.seeDetails') }}</NuxtLink
           >
         </div>
-        <div class="summary-odometer">
-          <CircleGauge :size="20" aria-hidden="true" /><strong class="tabular"
-            >{{ n(vehicle.currentOdometerKm) }} km</strong
-          >
-        </div>
-      </section>
-      <div class="dashboard-actions">
-        <NuxtLink
-          class="button-link"
-          :to="`/vehicles/${vehicle.id}/odometer`"
-          >{{ t('dashboard.odometer.action') }}</NuxtLink
-        ><NuxtLink
-          class="button-link secondary"
-          :to="`/vehicles/${vehicle.id}`"
-          >{{ t('actions.seeDetails') }}</NuxtLink
-        >
       </div>
-      <section class="maintenance-panel">
-        <p class="eyebrow">{{ t('dashboard.timeline.eyebrow') }}</p>
+      <section class="dashboard-panel maintenance-panel">
         <h2>{{ t('dashboard.timeline.title') }}</h2>
-        <p class="attention">
+        <p v-if="overdueCount" class="attention">
           {{ t('dashboard.timeline.attention', overdueCount) }}
         </p>
         <AppSkeleton v-if="agenda.isPending.value" />
@@ -128,40 +141,117 @@ watch(
           t('dashboard.timeline.openAgenda')
         }}</NuxtLink>
       </section>
-    </template>
+      <DashboardCosts
+        class="dashboard-costs"
+        :vehicle-id="vehicle.id"
+        :timezone="timezone"
+      />
+      <section
+        class="dashboard-panel dashboard-recent"
+        aria-labelledby="dashboard-recent-title"
+      >
+        <h2 id="dashboard-recent-title">{{ t('dashboard.recent.title') }}</h2>
+        <AppSkeleton v-if="recent.isPending.value" />
+        <AppErrorState
+          v-else-if="recent.isError.value"
+          :title="t('dashboard.recent.error')"
+          :description="t('dashboard.loadErrorDescription')"
+          :retry-label="t('actions.tryAgain')"
+          @retry="recent.refetch()"
+        />
+        <p v-else-if="!recent.data.value?.data.length">
+          {{ t('dashboard.recent.empty') }}
+        </p>
+        <ul v-else>
+          <li v-for="record in recent.data.value.data" :key="record.id">
+            <NuxtLink
+              class="text-link"
+              :to="`/vehicles/${vehicle.id}/history/${record.id}`"
+            >
+              {{ record.description }}
+            </NuxtLink>
+            <time :datetime="record.performedAt">{{
+              recentDate.format(new Date(record.performedAt))
+            }}</time>
+          </li>
+        </ul>
+        <NuxtLink class="text-link" :to="`/vehicles/${vehicle.id}/history`">
+          {{ t('navigation.history') }}
+        </NuxtLink>
+      </section>
+      <section
+        v-if="canOfferPush && overdueCount > 0"
+        class="dashboard-panel dashboard-recent"
+      >
+        <h2>{{ t('dashboard.push.title') }}</h2>
+        <p>{{ t('dashboard.push.description') }}</p>
+        <NuxtLink class="text-link" to="/settings/notifications">{{
+          t('notifications.inbox.settings')
+        }}</NuxtLink>
+      </section>
+    </div>
   </div>
 </template>
 <style scoped>
+.dashboard-grid,
+.dashboard-vehicle {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+.dashboard-recent li {
+  margin-block: var(--space-2);
+}
+.dashboard-recent time {
+  display: block;
+  color: var(--text-muted);
+}
+@media (min-width: 54rem) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .dashboard-costs {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 85rem) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .dashboard-costs {
+    grid-column: auto;
+  }
+}
 .vehicle-summary {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
+  gap: var(--space-4);
+  padding: var(--panel-padding);
   background: var(--surface);
   border: 1px solid var(--border);
 }
-.vehicle-summary p,
 .vehicle-summary h2 {
   margin: 0;
 }
-.vehicle-summary span,
-.future-panel > p:last-of-type {
+.vehicle-summary span {
   color: var(--text-muted);
 }
 .summary-odometer {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   font-size: 1.35rem;
 }
 .dashboard-actions {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
-.maintenance-panel {
-  padding: 1.5rem;
+.dashboard-grid :deep(.dashboard-panel) {
+  padding: var(--panel-padding);
   border: 1px solid var(--border);
   border-top: 0.25rem solid var(--primary);
   background: var(--surface);
@@ -170,7 +260,7 @@ watch(
   margin: 0.25rem 0;
 }
 .attention {
-  color: var(--text-muted);
+  color: var(--danger);
 }
 @media (max-width: 40rem) {
   .vehicle-summary {
@@ -179,7 +269,7 @@ watch(
   }
   .summary-odometer {
     width: 100%;
-    margin: 1rem 0 0;
+    margin: 0;
   }
 }
 </style>

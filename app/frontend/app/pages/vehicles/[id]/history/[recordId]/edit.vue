@@ -11,6 +11,7 @@ import { getVehicle, vehicleKeys } from '~/services/api/vehicles';
 import { maintenanceRecordInvalidationKeys } from '~/utils/maintenance-records';
 
 definePageMeta({ middleware: 'auth' });
+const session = useSessionStore();
 const route = useRoute();
 const { t } = useI18n();
 const client = useQueryClient();
@@ -59,7 +60,6 @@ useHead({ title: computed(() => t('maintenance.records.edit.metaTitle')) });
   <div class="entity-page narrow">
     <header class="entity-heading">
       <div>
-        <p class="eyebrow">{{ t('maintenance.records.edit.eyebrow') }}</p>
         <h1>{{ t('maintenance.records.edit.title') }}</h1>
         <p>{{ t('maintenance.records.edit.description') }}</p>
       </div>
@@ -95,6 +95,7 @@ useHead({ title: computed(() => t('maintenance.records.edit.metaTitle')) });
     />
     <MaintenanceRecordForm
       v-else
+      :timezone="session.user?.timezone"
       mode="edit"
       :vehicle="vehicleQuery.data.value"
       :record="recordQuery.data.value"

@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
   pushCleanup: vi.fn(),
 }));
 
-vi.mock('@tanstack/vue-query', () => ({
-  useQueryClient: () => ({ clear: mocks.clear }),
+vi.mock('~/services/query-client', () => ({
+  queryClient: { clear: mocks.clear },
 }));
 
 vi.mock('~/services/api/auth-transport', () => ({

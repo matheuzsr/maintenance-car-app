@@ -29,8 +29,9 @@ const remove = useMutation({
     await navigateTo(`/vehicles/${id.value}/expenses`);
   },
 });
+const deleteOpen = ref(false);
 function confirmDelete() {
-  if (!isOnline.value || !window.confirm(t('expenses.delete.confirm'))) return;
+  if (!isOnline.value) return;
   remove.mutate(undefined, {
     onError: (failure) => {
       const status = (failure as { response?: { status?: number } }).response
@@ -104,11 +105,17 @@ useHead({ title: computed(() => t('expenses.detail.metaTitle')) });
           variant="quiet"
           :disabled="!isOnline"
           :loading="remove.isPending.value"
-          @click="confirmDelete"
+          @click="deleteOpen = true"
           >{{ t('actions.delete') }}</AppButton
         >
       </div></template
     >
+    <AppDeleteDialog
+      v-model="deleteOpen"
+      :message="t('expenses.delete.confirm')"
+      :disabled="!isOnline || remove.isPending.value"
+      @confirm="confirmDelete"
+    />
   </div>
 </template>
 <style scoped>
@@ -164,9 +171,5 @@ dt {
 dd {
   margin: 0.3rem 0;
   white-space: pre-wrap;
-}
-.row-actions {
-  display: flex;
-  gap: 0.75rem;
 }
 </style>

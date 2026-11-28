@@ -36,6 +36,8 @@
     "vehicles": "Veículos",
     "logout": "Sair",
     "quickAction": "Registro rápido",
+    "openSidebar": "Abrir menu lateral",
+    "closeSidebar": "Fechar menu lateral",
     "notifications": "Notificações",
     "settings": "Preferências",
     "unreadNotifications": "Nenhuma notificação não lida | Uma notificação não lida | {count} notificações não lidas",
@@ -89,6 +91,7 @@
       "updateError": "Não foi possível salvar as alterações.",
       "dangerTitle": "Excluir veículo",
       "dangerDescription": "O veículo deixará de aparecer na garagem.",
+      "deleteError": "Não foi possível excluir o veículo. Tente novamente.",
       "deleteConfirm": "Deseja mesmo excluir este veículo?"
     }
   },
@@ -115,10 +118,17 @@
       "description": "Você está sem conexão. Consultas podem estar desatualizadas e novos registros ficam desabilitados."
     }
   },
+  "health": {
+    "title": "Status da API",
+    "available": "A API está acessível.",
+    "unavailable": "A API está indisponível.",
+    "retryDescription": "Verifique a conexão e tente novamente."
+  },
+  "pagination": { "page": "Página {page} de {total}" },
   "dashboard": {
     "metaTitle": "Visão geral · Garagem em Dia",
     "eyebrow": "Sexta-feira, 14 de agosto",
-    "title": "Seu carro pede atenção.",
+    "title": "Visão geral da garagem",
     "subtitle": "Uma pendência e duas manutenções se aproximando.",
     "realSubtitle": "Consulte os dados reais do veículo selecionado.",
     "vehicleSelected": "Veículo selecionado",
@@ -162,7 +172,13 @@
         "badge": "Programada"
       }
     },
+    "push": {
+      "title": "Receba lembretes de manutenção",
+      "description": "Ative os alertas do navegador para acompanhar as pendências do veículo."
+    },
     "cost": {
+      "thisMonth": "Este mês",
+      "previousMonth": "Mês anterior",
       "eyebrow": "Agosto",
       "title": "Custo de manutenção",
       "comparison": "18% abaixo do mês anterior",
@@ -171,6 +187,8 @@
       "axisEnd": "ago"
     },
     "recent": {
+      "empty": "Nenhuma manutenção registrada para este veículo.",
+      "error": "Não foi possível carregar a atividade recente.",
       "eyebrow": "Caderno de bordo",
       "title": "Atividade recente",
       "item": "Substituição do filtro de cabine",
@@ -483,8 +501,12 @@
     "metaTitle": "Relatórios · Garagem em Dia",
     "eyebrow": "Custos sem duplicidade",
     "title": "Relatório de manutenção",
-    "description": "Analise os custos mensais ou anuais do veículo selecionado.",
+    "description": "Analise os custos mensais ou anuais por veículo ou para toda a garagem.",
     "filters": {
+      "scope": "Veículos",
+      "selectedVehicle": "Veículo selecionado",
+      "allVehicles": "Todos os veículos",
+      "invalidRange": "A data final deve ser igual ou posterior à data inicial.",
       "period": "Agrupamento",
       "monthly": "Mensal",
       "yearly": "Anual",
@@ -583,6 +605,15 @@
   },
   "settings": {
     "navigation": "Preferências",
+    "profile": {
+      "title": "Perfil e preferências",
+      "description": "Consulte os dados da sua conta e escolha o tema deste dispositivo.",
+      "name": "Nome",
+      "email": "E-mail",
+      "timezone": "Fuso horário",
+      "language": "Idioma",
+      "portuguese": "Português (Brasil)"
+    },
     "attachments": {
       "metaTitle": "Anexos · Garagem em Dia",
       "eyebrow": "Funcionalidade futura",
@@ -690,6 +721,8 @@
   },
   "validation": { "reviewFields": "Revise os campos informados." },
   "odometer": {
+    "saved": "Quilometragem atualizada.",
+    "sourceLabel": "Origem da leitura",
     "metaTitle": "Odômetro · Garagem em Dia",
     "eyebrow": "Caderno de bordo",
     "title": "Histórico do odômetro",
@@ -711,18 +744,5 @@
       "MANUAL": "Manual",
       "MAINTENANCE_RECORD": "Registro de manutenção"
     }
-  },
-  "health": {
-    "eyebrow": "Conexão do sistema",
-    "title": "Sua manutenção começa com uma base confiável.",
-    "description": "Esta tela confirma a comunicação entre o aplicativo e a API de manutenção veicular.",
-    "apiLabel": "API principal",
-    "checking": "Verificando conexão…",
-    "online": "Operacional",
-    "offline": "Indisponível",
-    "onlineDetail": "O frontend está pronto para consumir os dados do backend.",
-    "offlineDetail": "Não foi possível falar com a API. Confirme se o backend está em execução e tente novamente.",
-    "retry": "Verificar novamente",
-    "technicalDetail": "Detalhe técnico"
   }
 }
